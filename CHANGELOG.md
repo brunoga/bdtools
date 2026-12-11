@@ -38,6 +38,15 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   conversion went from 45 to 38 pictures a second with it on. See
   docs/2d-to-3d.md.
 
+### Changed
+
+- The AAC encoder's tables now come from VisualOn's AAC encoder
+  (vo-aacenc), which has the Apache License 2.0, instead of FFmpeg, which
+  has the LGPL. They are the code books and the scale factor bands of
+  ISO/IEC 14496-3, so every value is the same and the encoder's output
+  does not change. `internal/aac/gentables`, a Go program, makes the
+  file now, and `gentables.py` is gone. See NOTICE.
+
 ## [0.21.0] - 2026-11-14
 
 ### Added

@@ -7,6 +7,15 @@ Most of them are the tables of ETSI TS 102 114 (DTS Coherent Acoustics),
 Annex D; the ADPCM and high frequency VQ codebooks, which that
 specification does not print, come from FFmpeg alone.
 
-internal/aac/tables_gen.go holds the AAC code books and scale factor bands
-of ISO/IEC 14496-3, generated from FFmpeg's libavcodec/aactab.c (LGPL 2.1
-or later), which carries them.
+internal/aac/tables_gen.go holds the Huffman code books and the scale
+factor bands of ISO/IEC 14496-3. The program in internal/aac/gentables
+generates the file from aacenc/src/aac_rom.c of vo-aacenc, the AAC encoder
+of VisualOn, at commit a277487e051e92e99a532294eed3c673f4d879f2
+(https://github.com/mstorsjo/vo-aacenc). The same encoder is in the
+Android Open Source Project as frameworks/av/media/libstagefright/codecs/
+aacenc. vo-aacenc has the Apache License 2.0, which is in LICENSE. Its
+NOTICE file says this:
+
+    Additional Codecs
+    These files are Copyright 2003-2010 VisualOn, but released under
+    the Apache2 License.
