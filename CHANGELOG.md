@@ -5,6 +5,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-11
+
 ### Added
 
 - Objects in `--3d-grade`. Some shots can't be put right with the depth
@@ -15,9 +17,24 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   mask. Track follows it through its shot, and its push moves it nearer
   or farther than the scene around it. Objects are `object` lines in the
   shots file, with their masks in a file beside it, and the conversion
-  applies them. SAM 2.1 runs in our own Go code on the GPU, and its
+  applies them. In VR you paint by aiming at the screen. The trigger
+  clicked puts a point on the object, a drag draws a box around it, and
+  the grip puts a point off it. The mask shows in red at the object's
+  own depth in both eyes. SAM 2.1 runs in our own Go code on the GPU, in
+  half precision, and tracks at about the film's own speed. Its masks
+  overlap those of SAM 2's own video predictor by 99.85% or more. Its
   checkpoint (156 MB) is downloaded the first time you paint. See
   docs/grading.md.
+- A transport under the screen in VR. It has the cut before, a minute,
+  ten seconds and a picture back, play or pause, and the same forward.
+  Under them is the film's timeline, with the stretches, the objects and
+  the cuts on it. The trigger jumps there, and a drag moves through the
+  film.
+- `--3d-grade` says when it plays slower than the film. Making a
+  picture's 3D, or tracking an object, can take longer than a picture
+  lasts. The grader then plays in slow motion and skips nothing, and the
+  page, the VR panel and the stream's readout say how many pictures a
+  second go out, for example "slow: 18.2 of 24 pictures a second".
 - `--3d-text`, which lifts the text laid over the picture in front of the
   scene, as the 3D discs do. Titles, credits over a scene and studio
   logos used to take the depth of whatever they were written over, so
@@ -32,11 +49,12 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the text later in a film for titles. `on` does it everywhere and `off`
   nowhere. The detector looks two seconds ahead of the picture being
   made, so a title rises as it appears instead of once the detector is
-  sure of it.
-  It is also `text=` in `--3d-shots`, a titles menu with the
-  `t` key on the grading page, and three buttons on the VR panel. A 4K
-  conversion went from 45 to 38 pictures a second with it on. See
-  docs/2d-to-3d.md.
+  sure of it. The letters' mask is grown and blurred by a few pixels, so
+  that their edges do not tear the picture behind them. It is also
+  `text=` in `--3d-shots`, a titles menu with the `t` key on the grading
+  page, and three buttons on the VR panel. A 4K conversion went from 45
+  to 38 pictures a second with it on, and the feathered mask costs about
+  2 more at 1080p while titles are on screen. See docs/2d-to-3d.md.
 
 ### Changed
 
@@ -1688,7 +1706,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   keeps them, which put the sound ahead of the picture on discs whose audio
   starts early (1.16 s on The Wild Robot).
 
-[Unreleased]: https://github.com/brunoga/bdtools/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/brunoga/bdtools/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/brunoga/bdtools/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/brunoga/bdtools/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/brunoga/bdtools/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/brunoga/bdtools/compare/v0.18.1...v0.19.0
