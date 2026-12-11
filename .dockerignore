@@ -13,7 +13,5 @@ testdata/
 # Documentation
 *.md
 
-# IDE / tool metadata
-.claude/
-.vscode/
-.idea/
+# IDE and tool metadata, and every other dotfile: the build needs none
+.*
