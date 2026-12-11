@@ -9,8 +9,6 @@
 *.prof
 
 # editor and tool metadata
-.claude/
-CLAUDE.md
 .vscode/
 .idea/
 
