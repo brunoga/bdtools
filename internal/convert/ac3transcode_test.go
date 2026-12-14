@@ -3,6 +3,7 @@ package convert
 import (
 	"context"
 	"encoding/binary"
+	"fmt"
 	"math"
 	"os"
 	"os/exec"
@@ -12,12 +13,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/brunoga/bdtools/internal/aac"
 	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/internal/resample"
 )
 
 // A PCM track coded as AC-3 for an MP4 keeps its timeline: its late start
-// and its gap move to the AC-3 frames that hold those samples (less the
-// encoder's delay), and the AC-3 decodes.
+// and its gap move to the AC-3 frames that hold those samples, and the
+// AC-3 decodes. The encoder's delay is skipped at the start, so a frame
+// starts where its first sample was in the source.
 func TestPCMToAC3KeepsTheTimeline(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "track.wav")
@@ -50,12 +54,13 @@ func TestPCMToAC3KeepsTheTimeline(t *testing.T) {
 	if len(sync) != 2 {
 		t.Fatalf("sync points %v, want 2", sync)
 	}
-	// The first frame starts 256 samples before the source; the gap's frame
-	// is the first whose first sample is past it (frame 32: sample 48896; stereo frames are 1280 bytes at 320 kb/s).
+	// The first frame starts with the source; the gap's frame is the first
+	// whose first sample is past it (frame 32: sample 49152; stereo frames
+	// are 1280 bytes at 320 kb/s).
 	want := []struct {
 		off int64
 		at  float64
-	}{{0, 500 - 256.0/48}, {32 * 1280, 1700 + 896.0/48}}
+	}{{0, 500}, {32 * 1280, 1700 + 1152.0/48}}
 	for i, w := range want {
 		if sync[i].Offset != w.off || math.Abs(ms(sync[i].At)-w.at) > 0.05 {
 			t.Errorf("sync point %d: %d at %.3f ms, want %d at %.3f ms", i, sync[i].Offset, ms(sync[i].At), w.off, w.at)
@@ -106,8 +111,8 @@ func TestDTSToAC3(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(sync) != 1 || sync[0].Offset != 0 || (sync[0].At-(300*time.Millisecond-5333*time.Microsecond)).Abs() > 100*time.Microsecond {
-		t.Errorf("sync points %v, want one at 294.667 ms", sync)
+	if len(sync) != 1 || sync[0].Offset != 0 || (sync[0].At-300*time.Millisecond).Abs() > 100*time.Microsecond {
+		t.Errorf("sync points %v, want one at 300 ms", sync)
 	}
 	f, err := os.Open(out) //nolint:gosec // test
 	if err != nil {
@@ -167,8 +172,8 @@ func TestPCM71At96kHz(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.kbps != 640 || c.delay <= 256 {
-		t.Errorf("%d kb/s, delay %d", c.kbps, c.delay)
+	if c.kbps != 640 || c.delay != 0 {
+		t.Errorf("%d kb/s, delay %d, want 640 and 0 (the encoder's and the decimator's skipped)", c.kbps, c.delay)
 	}
 	pcm, err := exec.CommandContext(t.Context(), ff, "-v", "error", "-err_detect", "crccheck", "-i", out, "-f", "f64le", "-c:a", "pcm_f64le", "-").Output() //nolint:gosec // test
 	if err != nil {
@@ -284,8 +289,8 @@ func TestPCMToAACKeepsTheTimeline(t *testing.T) {
 			t.Errorf("sync point at %d is no frame start", sp.Offset)
 		}
 	}
-	if d := sync[0].At - (500*time.Millisecond - 1024*time.Second/48000); d < -time.Millisecond || d > time.Millisecond {
-		t.Errorf("first point at %v, want 500 ms less the encoder's delay", sync[0].At)
+	if d := sync[0].At - 500*time.Millisecond; d < -time.Millisecond || d > time.Millisecond {
+		t.Errorf("first point at %v, want 500 ms, the encoder's delay skipped", sync[0].At)
 	}
 }
 
@@ -315,5 +320,84 @@ func TestRunnerTranscodesToAAC(t *testing.T) {
 	cmd := exec.CommandContext(context.Background(), ff, "-v", "error", "-i", o.Output, "-f", "null", "-") //nolint:gosec // test
 	if msg, err := cmd.CombinedOutput(); err != nil || len(msg) > 0 {
 		t.Errorf("ffmpeg: %v %s", err, msg)
+	}
+}
+
+// An AAC track at 44.1 kHz decodes here, comes to 48 kHz through the
+// resampler, and codes as AC-3 that keeps its place on the timeline: its
+// first frame where the source starts, the AC-3 encoder's delay and the
+// resampler's skipped.
+func TestAACToAC3(t *testing.T) {
+	const rate, secs = 44100, 2
+	enc, err := aac.NewEncoder(2, false, rate, 128)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stream []byte
+	for f := 0; f < rate*secs/aac.FrameSamples; f++ {
+		pcm := [][]float64{make([]float64, aac.FrameSamples), make([]float64, aac.FrameSamples)}
+		for i := range aac.FrameSamples {
+			v := 0.25 * math.Sin(2*math.Pi*440*float64(f*aac.FrameSamples+i)/rate)
+			pcm[0][i], pcm[1][i] = v, v
+		}
+		fr, err := enc.EncodeFrame(pcm)
+		if err != nil {
+			t.Fatal(err)
+		}
+		stream = append(stream, fr...)
+	}
+	path := filepath.Join(t.TempDir(), "track.aac")
+	if err := os.WriteFile(path, stream, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// decoded here, at 48 kHz: the tone at its pitch and about its level
+	s, err := openPCM(path, mkv.AAC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(s.speakers) != fmt.Sprint([]int{spkL, spkR}) || s.delay != resample.New(rate, 48000).Delay() {
+		t.Errorf("speakers %v, delay %d", s.speakers, s.delay)
+	}
+	var left []float64
+	for {
+		c, err := s.next()
+		if err != nil {
+			break
+		}
+		left = append(left, c[0]...)
+	}
+	crossings, peak := 0, 0.0
+	mid := left[48000/2 : 48000*3/2]
+	for i := 1; i < len(mid); i++ {
+		if mid[i-1] < 0 && mid[i] >= 0 {
+			crossings++
+		}
+		peak = max(peak, math.Abs(mid[i]))
+	}
+	if crossings < 438 || crossings > 442 || peak < 0.22 || peak > 0.28 {
+		t.Errorf("a second of the decoded tone: %d cycles, peak %.3f, want 440 and 0.25", crossings, peak)
+	}
+	// coded as AC-3, timed from the source's start
+	e := extra{path: path, track: Track{ID: 4354, Type: "AAC", StreamID: "A_AAC"},
+		sync: []mkv.SyncPoint{{Offset: 0, At: 400 * time.Millisecond}}}
+	r := NewRunner(CurrentGOOS, DefaultOptions(), nil)
+	out, sync, format, err := r.transcodeAudio(t.Context(), e, mkv.AAC, "ac3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if format != mkv.AC3 || len(sync) != 1 || sync[0].Offset != 0 || (sync[0].At-400*time.Millisecond).Abs() > 50*time.Microsecond {
+		t.Errorf("format %v, sync points %v, want one at 400 ms", format, sync)
+	}
+	f, err := os.Open(out) //nolint:gosec // test
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	a, err := mkv.NewAudioSource(f, mkv.AC3, false, "eng")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr := a.Track(); tr.CodecID != "A_AC3" || tr.Channels != 2 || tr.SampleRate != 48000 {
+		t.Errorf("track %+v, want AC-3 stereo at 48 kHz", tr)
 	}
 }

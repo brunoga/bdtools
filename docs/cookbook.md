@@ -170,6 +170,12 @@ Any 3D output works here: `--layout half`, `ou`, `mvc`, `mvhevc` (or
 source is tone mapped on the way. The depth network runs on an NVIDIA
 GPU at about 35 pictures a second, or on the CPU at about one a second.
 
+A disc does not carry AAC. So when a film's audio is AAC and the output
+is a Blu-ray 3D image, bdtools decodes the track, brings it to 48 kHz and
+codes it as AC-3, at 640 kb/s for 5.1 and 320 for stereo. An HE-AAC track
+goes to ffmpeg for this instead, because bdtools does not decode its high
+band (SBR) yet.
+
 **Look at stills first**, to choose a depth before you spend hours on a
 conversion. This writes eight places from the film, each at a few
 depths, as side-by-side and red-cyan JPEGs:
