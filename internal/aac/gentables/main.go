@@ -1,5 +1,6 @@
 // Command gentables writes tables_gen.go, the Huffman code books and the
-// scale factor bands of ISO/IEC 14496-3 that the AAC encoder uses. It
+// scale factor bands of ISO/IEC 14496-3 that the AAC encoder and decoder
+// use. It
 // reads them from aacenc/src/aac_rom.c of VisualOn's AAC encoder
 // (vo-aacenc), which has the Apache License 2.0. Run it from the aac
 // folder with go generate, with VOAACENC set to a checkout of vo-aacenc:
@@ -13,6 +14,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"go/format"
 	"log"
 	"os"
 	"regexp"
@@ -45,7 +47,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := os.WriteFile(*out, []byte(generate(string(b))), 0o644); err != nil { //nolint:gosec // a source file, read by everyone
+	src, err := format.Source([]byte(generate(string(b))))
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := os.WriteFile(*out, src, 0o644); err != nil { //nolint:gosec // a source file, read by everyone
 		log.Fatal(err)
 	}
 }
@@ -190,5 +196,29 @@ func generate(c string) string {
 		log.Fatalf("the 48 kHz bands run from %d to %d, not from 0 to 1024", swb[0], swb[len(swb)-1])
 	}
 	emit(&b, "swbOffset1024_48", "uint16", swb, 12)
+
+	// The decoder takes every rate's bands, long and short, by the
+	// sampling frequency index (sampRateTab's order). Each table runs from
+	// 0 to the window's length, 1024 or 128.
+	shortOffsets := array(src, "sfBandTabShortOffset", 12)
+	shortTotals := array(src, "sfBandTotalShort", 12)
+	short := array(src, "sfBandTabShort", 76)
+	bands := func(name string, tab, offs, totals []int, end int) {
+		fmt.Fprintf(&b, "\nvar %s = [12][]uint16{\n", name)
+		for i := range 12 {
+			t := tab[offs[i] : offs[i]+totals[i]+1]
+			if t[0] != 0 || t[len(t)-1] != end {
+				log.Fatalf("%s for %d Hz runs from %d to %d, not from 0 to %d", name, rates[i], t[0], t[len(t)-1], end)
+			}
+			s := make([]string, len(t))
+			for j, v := range t {
+				s[j] = strconv.Itoa(v)
+			}
+			fmt.Fprintf(&b, "\t{%s}, // %d Hz\n", strings.Join(s, ", "), rates[i])
+		}
+		b.WriteString("}\n")
+	}
+	bands("swbLong", long, offsets, totals, 1024)
+	bands("swbShort", short, shortOffsets, shortTotals, 128)
 	return b.String()
 }
