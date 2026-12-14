@@ -5,6 +5,30 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- An AAC-LC decoder in Go, `internal/aac`. It decodes every rate and
+  channel layout, a program config element's included, and all of the
+  LC tools. On ffmpeg's streams, our encoder's and four minutes of real
+  broadcast and web streams, its output matches ffmpeg's decoder to
+  about 138 dB, which is rounding. HE-AAC's SBR and parametric stereo
+  are not decoded yet.
+- A Blu-ray 3D image takes a film whose audio is AAC. A disc does not
+  carry AAC, so the track is decoded and coded as AC-3 here. Before, the
+  conversion stopped with an error. HE-AAC goes to ffmpeg for this.
+- A resampler, `internal/resample`, brings audio at any rate to the
+  48 kHz that AC-3 and the outputs take. So PCM and DTS at 44.1 kHz are
+  coded here now too, where before they went to ffmpeg. It is flat to
+  90% of the lower rate's Nyquist frequency and keeps 100 dB under what
+  lies past it.
+
+### Fixed
+
+- Audio coded here as AC-3 or AAC started a few milliseconds late when
+  the source's audio started with the film: 5.3 ms for AC-3 and 21 ms
+  for AAC. The encoder's delay is now skipped at the start, so the coded
+  track lines up with its source sample for sample.
+
 ## [0.22.0] - 2026-12-11
 
 ### Added

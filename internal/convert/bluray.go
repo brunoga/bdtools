@@ -83,7 +83,7 @@ func (r *Runner) muxBluray(ctx context.Context, video []string, extras []extra, 
 	}
 	base := &bdmv.ClipMux{Rate: rateBase, Streams: []*bdmv.MuxStream{{PID: pidBaseVideo, Coding: bdmv.CodingAVC,
 		Format: format, Rate: rate, Aspect: 3, Buffer: 4 << 20, Next: baseVideo}}}
-	audio, pgs, pgSeqs, err := r.discExtras(extras, &closers)
+	audio, pgs, pgSeqs, err := r.discExtras(ctx, extras, &closers)
 	if err != nil {
 		return err
 	}
@@ -296,7 +296,8 @@ func splitMVC(nals [][]byte) (base, dep []byte) {
 }
 
 // discExtras is the audio and subtitle streams of the base view's clip.
-func (r *Runner) discExtras(extras []extra, closers *[]func()) (audio, pgs []*bdmv.MuxStream, pgSeqs map[uint16]int, err error) {
+// An AAC track, which a disc does not carry, is coded as AC-3.
+func (r *Runner) discExtras(ctx context.Context, extras []extra, closers *[]func()) (audio, pgs []*bdmv.MuxStream, pgSeqs map[uint16]int, err error) {
 	pgSeqs = map[uint16]int{}
 	open := func(path string) (*os.File, error) {
 		f, err := os.Open(path) //nolint:gosec // our work directory
@@ -328,8 +329,15 @@ func (r *Runner) discExtras(extras []extra, closers *[]func()) (audio, pgs []*bd
 			continue
 		}
 		format := audioFormat(e)
-		if format == mkv.WAV || format == mkv.AAC {
-			return nil, nil, nil, fmt.Errorf("blu-ray: audio track %d is %s, which a disc does not carry. --audio-transcode ac3 converts it", e.track.ID, e.track.Type)
+		switch format {
+		case mkv.WAV:
+			return nil, nil, nil, fmt.Errorf("blu-ray: audio track %d is PCM, which the disc writer here does not carry yet", e.track.ID)
+		case mkv.AAC:
+			path, sync, coded, err := r.transcodeAudio(ctx, e, format, "ac3")
+			if err != nil {
+				return nil, nil, nil, fmt.Errorf("blu-ray: audio track %d is AAC, which a disc does not carry, and it could not be coded as AC-3: %w", e.track.ID, err)
+			}
+			e.path, e.sync, format = path, sync, coded
 		}
 		f, err := open(e.path)
 		if err != nil {

@@ -29,8 +29,8 @@ const (
 	ac3Delay = 256
 )
 
-// transcodeAudio codes the track e (of format DTS or WAV) as codec ("ac3"
-// or "aac") into a file beside it, returning the file, its sync points and
+// transcodeAudio codes the track e (of format DTS, WAV or AAC) as codec
+// ("ac3" or "aac") into a file beside it, returning the file, its sync points and
 // its format.
 func (r *Runner) transcodeAudio(ctx context.Context, e extra, format mkv.AudioFormat, codec string) (string, []mkv.SyncPoint, mkv.AudioFormat, error) {
 	// Where the source's frames start, in samples counted over the file,
@@ -82,8 +82,11 @@ func (r *Runner) transcodeAudio(ctx context.Context, e extra, format mkv.AudioFo
 		ext = ".aac"
 	}
 	out := strings.TrimSuffix(e.path, filepath.Ext(e.path)) + ext
-	// PCM and DTS (its core): the decoder and encoders here; ffmpeg (to
-	// AC-3) for what they do not take.
+	if out == e.path {
+		out = strings.TrimSuffix(e.path, ext) + ".coded" + ext
+	}
+	// PCM, DTS (its core) and AAC-LC: the decoders and encoders here;
+	// ffmpeg (to AC-3) for what they do not take, such as HE-AAC.
 	var c *codedAudio
 	s, err := openPCM(e.path, format)
 	if err == nil {

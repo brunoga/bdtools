@@ -13,10 +13,12 @@ import (
 	"github.com/brunoga/bdtools/internal/ac3"
 	"github.com/brunoga/bdtools/internal/dts"
 	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/internal/resample"
 )
 
-// Audio a container cannot take as it is, coded again here: PCM and DTS
-// (its core) decoded, then coded as AC-3 or AAC.
+// Audio a container cannot take as it is, coded again here: PCM, DTS
+// (its core) and AAC-LC decoded, brought to 48 kHz, then coded as AC-3 or
+// AAC.
 
 // The speakers of a decoded stream, in the order streams give them.
 const (
@@ -28,28 +30,72 @@ const (
 	spkLFE
 )
 
-// pcmStream is decoded audio at 48 kHz: chunks of samples (in [-1, 1])
-// for each of its speakers, in the order above.
+// pcmStream is decoded audio: chunks of samples (in [-1, 1]) for each of
+// its speakers, in the order above.
 type pcmStream struct {
 	speakers []int
 	next     func() ([][]float64, error) // io.EOF at the end
 	delay    int                         // samples the stream lags its source
+	rate     int                         // its sampling rate, 0 for 48 kHz
 	close    func()
 }
 
-// openPCM decodes a track file of format WAV or DTS.
+// openPCM decodes a track file of format WAV, DTS or AAC, at 48 kHz.
 func openPCM(path string, format mkv.AudioFormat) (*pcmStream, error) {
+	var s *pcmStream
+	var err error
 	switch format {
 	case mkv.WAV:
-		return wavStream(path)
+		s, err = wavStream(path)
 	case mkv.DTS:
-		return dtsStream(path)
+		s, err = dtsStream(path)
+	case mkv.AAC:
+		s, err = aacStream(path)
+	default:
+		return nil, fmt.Errorf("no decoder here for it")
 	}
-	return nil, fmt.Errorf("no decoder here for it")
+	if err != nil || s.rate == 0 || s.rate == 48000 {
+		return s, err
+	}
+	return resampled(s), nil
+}
+
+// resampled is a stream brought to 48 kHz, its delay the resampler's
+// added.
+func resampled(s *pcmStream) *pcmStream {
+	rs := make([]*resample.Resampler, len(s.speakers))
+	for i := range rs {
+		rs[i] = resample.New(s.rate, 48000)
+	}
+	out := &pcmStream{speakers: s.speakers, delay: s.delay*48000/s.rate + rs[0].Delay(), close: s.close}
+	done := false
+	out.next = func() ([][]float64, error) {
+		if done {
+			return nil, io.EOF
+		}
+		in, err := s.next()
+		res := make([][]float64, len(rs))
+		switch {
+		case errors.Is(err, io.EOF):
+			done = true
+			for i, r := range rs {
+				res[i] = r.Flush()
+			}
+		case err != nil:
+			return nil, err
+		default:
+			for i, r := range rs {
+				res[i] = r.Process(in[i])
+			}
+		}
+		return res, nil
+	}
+	return out
 }
 
 // wavStream reads a WAV track (the demuxer's channel order): 7.1 and 7.0
-// folded to 5.1 and 5.0, 96 and 192 kHz brought to 48.
+// folded to 5.1 and 5.0, 96 and 192 kHz brought to 48 by a decimator,
+// other rates left to openPCM's resampler.
 func wavStream(path string) (*pcmStream, error) {
 	f, err := os.Open(path) //nolint:gosec // our work directory
 	if err != nil {
@@ -63,9 +109,13 @@ func wavStream(path string) (*pcmStream, error) {
 	t := src.Track()
 	rate, nch, bits := t.SampleRate, t.Channels, t.BitDepth
 	factor := rate / 48000
+	native := 0 // the rate given, when not brought to 48 kHz here
 	if rate%48000 != 0 || factor != 1 && factor != 2 && factor != 4 {
-		_ = f.Close()
-		return nil, fmt.Errorf("PCM at %d Hz", rate)
+		if rate < 8000 || rate > 192000 {
+			_ = f.Close()
+			return nil, fmt.Errorf("PCM at %d Hz", rate)
+		}
+		factor, native = 1, rate
 	}
 	if bits != 16 && bits != 24 && bits != 32 {
 		_ = f.Close()
@@ -106,7 +156,7 @@ func wavStream(path string) (*pcmStream, error) {
 	}
 	scale := 1 / math.Exp2(float64(bits-1))
 	bps := bits / 8
-	s := &pcmStream{speakers: spk, close: func() { _ = f.Close() }}
+	s := &pcmStream{speakers: spk, rate: native, close: func() { _ = f.Close() }}
 	if factor > 1 {
 		s.delay = dec[0].delay()
 	}
@@ -165,9 +215,7 @@ func dtsStream(path string) (*pcmStream, error) {
 	if first == nil {
 		return nil, errors.New("no DTS core frame")
 	}
-	if first.SampleRate != 48000 {
-		return nil, fmt.Errorf("DTS at %d Hz", first.SampleRate)
-	}
+
 	from := map[int]int{spkL: dts.SpeakerL, spkC: dts.SpeakerC, spkR: dts.SpeakerR, spkLs: dts.SpeakerLs, spkRs: dts.SpeakerRs, spkLFE: dts.SpeakerLFE}
 	var spk []int
 	for _, s := range []int{spkL, spkC, spkR, spkLs, spkRs} {
@@ -181,7 +229,7 @@ func dtsStream(path string) (*pcmStream, error) {
 	var d dts.Decoder
 	i := 0
 	const scale = 1.0 / (1 << 23)
-	s := &pcmStream{speakers: spk, close: func() {}}
+	s := &pcmStream{speakers: spk, rate: first.SampleRate, close: func() {}}
 	s.next = func() ([][]float64, error) {
 		for i+16 <= len(b) {
 			n := dts.FrameSize(b[i:])
@@ -205,6 +253,112 @@ func dtsStream(path string) (*pcmStream, error) {
 						x += 0.7071 * float64(cs[k]) * scale
 					}
 					out[c][k] = x
+				}
+			}
+			return out, nil
+		}
+		return nil, io.EOF
+	}
+	return s, nil
+}
+
+// aacStream decodes an AAC-LC track (ADTS frames): a centre surround
+// folded into the surrounds, 7.1's back pair into them too. HE-AAC is
+// refused, as its SBR is not decoded here.
+func aacStream(path string) (*pcmStream, error) {
+	b, err := os.ReadFile(path) //nolint:gosec // our work directory
+	if err != nil {
+		return nil, err
+	}
+	h, err := aac.ParseADTS(b)
+	if err != nil {
+		return nil, err
+	}
+	d, err := aac.NewDecoder(h.Config)
+	if err != nil {
+		return nil, err
+	}
+	// The first frame gives the speakers (a program config element's) and
+	// shows SBR; decoding starts over after it.
+	if _, err := d.DecodeADTS(b[:min(h.FrameLen, len(b))]); err != nil {
+		return nil, err
+	}
+	if d.SBR {
+		return nil, errors.New("the track is HE-AAC, and its SBR is not decoded here")
+	}
+	const back = 0.7071
+	type tap struct {
+		ch int
+		w  float64
+	}
+	from := map[aac.Speaker]int{}
+	for i, sp := range d.Speakers() {
+		from[sp] = i
+	}
+	has := func(sp aac.Speaker) bool { _, ok := from[sp]; return ok }
+	var spk []int
+	var mix [][]tap
+	add := func(to int, taps ...tap) { spk, mix = append(spk, to), append(mix, taps) }
+	if has(aac.SpeakerL) {
+		add(spkL, tap{from[aac.SpeakerL], 1})
+	}
+	if has(aac.SpeakerC) {
+		add(spkC, tap{from[aac.SpeakerC], 1})
+	}
+	if has(aac.SpeakerR) {
+		add(spkR, tap{from[aac.SpeakerR], 1})
+	}
+	surround := func(to int, side, rear aac.Speaker) {
+		var taps []tap
+		if has(side) {
+			taps = append(taps, tap{from[side], 1})
+		}
+		if has(rear) {
+			w := 1.0
+			if has(side) {
+				w = back
+			}
+			taps = append(taps, tap{from[rear], w})
+		}
+		if has(aac.SpeakerCs) {
+			taps = append(taps, tap{from[aac.SpeakerCs], back})
+		}
+		if len(taps) > 0 {
+			add(to, taps...)
+		}
+	}
+	surround(spkLs, aac.SpeakerLs, aac.SpeakerLb)
+	surround(spkRs, aac.SpeakerRs, aac.SpeakerRb)
+	if has(aac.SpeakerLFE) && len(spk) >= 2 {
+		add(spkLFE, tap{from[aac.SpeakerLFE], 1})
+	}
+	if d, err = aac.NewDecoder(h.Config); err != nil {
+		return nil, err
+	}
+	i := 0
+	s := &pcmStream{speakers: spk, rate: h.Rate, close: func() {}}
+	s.next = func() ([][]float64, error) {
+		for i < len(b) {
+			h, err := aac.ParseADTS(b[i:])
+			if err != nil || i+h.FrameLen > len(b) {
+				i++ // garbage, or a frame cut short: to the next sync word
+				continue
+			}
+			pcm, err := d.DecodeADTS(b[i : i+h.FrameLen])
+			if err != nil {
+				return nil, fmt.Errorf("AAC at byte %d: %w", i, err)
+			}
+			i += h.FrameLen
+			if len(pcm) != len(d.Speakers()) || len(d.Speakers()) != len(from) {
+				return nil, fmt.Errorf("AAC at byte %d: the channels change", i)
+			}
+			out := make([][]float64, len(mix))
+			for c, taps := range mix {
+				out[c] = make([]float64, len(pcm[0]))
+				for _, tp := range taps {
+					for k, v := range pcm[tp.ch] {
+						out[c][k] += tp.w * float64(v)
+					}
 				}
 			}
 			return out, nil
@@ -279,6 +433,13 @@ func codeAudio(s *pcmStream, codec, out string) (*codedAudio, error) {
 		}
 		encode, c.frameLen, c.delay, c.format = e.EncodeFrame, ac3.FrameSamples, ac3.Delay+s.delay, mkv.AC3
 	}
+	// The encoder's lag and the stream's, skipped at the start, so that the
+	// coded audio lines up with its source sample for sample: its first
+	// frame plays when the source's first sample does, never before it
+	// (a time a track cannot start at). Only the encoder's own lag is made
+	// up with silence at the end, to bring out the last samples.
+	skip, tail := c.delay, c.delay-s.delay
+	c.delay = 0
 	of, err := os.Create(out) //nolint:gosec // our work directory
 	if err != nil {
 		return nil, err
@@ -318,13 +479,19 @@ func codeAudio(s *pcmStream, codec, out string) (*codedAudio, error) {
 			for i, si := range order {
 				buf[i] = append(buf[i], chunk[si]...)
 			}
+			if n := min(skip, len(buf[0])); n > 0 {
+				for i := range buf {
+					buf[i] = buf[i][n:]
+				}
+				skip -= n
+			}
 			if err := put(false); err != nil {
 				return err
 			}
 		}
-		// The encoder's delay: what is left, then silence for it.
+		// what is left, then silence for the encoder's lag
 		for i := range buf {
-			buf[i] = append(buf[i], make([]float64, c.delay)...)
+			buf[i] = append(buf[i], make([]float64, tail)...)
 		}
 		return put(true)
 	}()

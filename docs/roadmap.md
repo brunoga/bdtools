@@ -105,7 +105,7 @@ Measurement:
 | Builtin H.264 for every layout | Wired and tested. +9% BD-rate against x264 --tune psnr, see item 4 |
 | 1. SBS and OU | Done. `--layout ou` and `half-ou` out. Side-by-side and over-under sources in, through `--input-layout` or the Matroska stereo mode |
 | 2. MP4 and MOV | Done. MP4 and MOV sources, MV-HEVC and st3d 3D included. MP4 and MOV output for every layout but MVC. Burn-in for any MP4 |
-| 3. Audio codecs in Go | Done. An AC-3 encoder, with coupling still to do for 128 kb/s stereo. A bit-exact DTS core decoder. AAC passthrough and an AAC-LC encoder, with short blocks still to do |
+| 3. Audio codecs in Go | Done. An AC-3 encoder, with coupling still to do for 128 kb/s stereo. A bit-exact DTS core decoder. AAC passthrough, an AAC-LC encoder, with short blocks still to do, and an AAC-LC decoder, with HE-AAC's SBR and parametric stereo still to do. A resampler brings any rate to 48 kHz |
 | 4. H.264 encoder | Done for now. +9% BD-rate against x264 --tune psnr, with trellis, B-pyramid and lookahead. Speed comes later |
 | 5. Interlaced H.264 | Done. PAFF and MBAFF are bit-exact on 79 of 80 JVT streams. 1080i sources are decoded and deinterlaced in Go |
 | 6. Dolby Vision two layers | Done. `--dv-fel keep` or `reencode` with `--encoder builtin`. Profile 7 out, with no NVENC or x265 |

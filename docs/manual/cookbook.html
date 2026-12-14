@@ -68,6 +68,7 @@ bdtools --input disc.iso --output film.mkv --codec av1 --crf 22</code></pre>
 <pre><code>bdtools --input &#34;Film (2020).mkv&#34; --output &#34;Film (2020) 3D FSBS.mkv&#34; --to-3d
 bdtools --input &#34;Film (2020) UHD.iso&#34; --output &#34;Film (2020) 3D FSBS.mkv&#34; --to-3d --scale 1080p</code></pre>
 <p>Any 3D output works here: <code>--layout half</code>, <code>ou</code>, <code>mvc</code>, <code>mvhevc</code> (or <code>--for quest</code>), and a Blu-ray 3D image with <code>--output film.iso</code>. An HDR source is tone mapped on the way. The depth network runs on an NVIDIA GPU at about 35 pictures a second, or on the CPU at about one a second.</p>
+<p>A disc does not carry AAC. So when a film&#39;s audio is AAC and the output is a Blu-ray 3D image, bdtools decodes the track, brings it to 48 kHz and codes it as AC-3, at 640 kb/s for 5.1 and 320 for stereo. An HE-AAC track goes to ffmpeg for this instead, because bdtools does not decode its high band (SBR) yet.</p>
 <p><strong>Look at stills first</strong>, to choose a depth before you spend hours on a conversion. This writes eight places from the film, each at a few depths, as side-by-side and red-cyan JPEGs:</p>
 <pre><code>bdtools --input &#34;Film (2020).mkv&#34; --output previews/ --to-3d --3d-preview</code></pre>
 <p><strong>More or less depth, nearer or farther</strong>, for the whole film:</p>
