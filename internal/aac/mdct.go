@@ -65,15 +65,22 @@ func (m *mdctN) fft() {
 
 // transform computes the coefficients of x (2n samples, windowed).
 func (m *mdctN) transform(x []float64) []float64 {
-	n, q := m.n, m.n/2
+	n := m.n
 	// Fold: the MDCT of (a, b, c, d) is the DCT-IV of (-c_r - d, a - b_r).
 	h := n / 2
 	for i := range h {
 		m.v[i] = -x[3*h-1-i] - x[3*h+i]
 		m.v[h+i] = x[i] - x[2*h-1-i]
 	}
+	return m.dct4(m.v)
+}
+
+// dct4 computes the DCT-IV of v (n values) into m.out:
+// out[k] = sum v[i] cos(pi/n (i + 1/2)(k + 1/2)).
+func (m *mdctN) dct4(v []float64) []float64 {
+	n, q := m.n, m.n/2
 	for k := range q {
-		m.z[k] = complex(m.v[2*k], m.v[n-1-2*k]) * m.pre[k]
+		m.z[k] = complex(v[2*k], v[n-1-2*k]) * m.pre[k]
 	}
 	m.fft()
 	for k := range q {

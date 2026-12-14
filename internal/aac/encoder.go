@@ -1,7 +1,15 @@
-// Package aac encodes AAC-LC (ISO/IEC 14496-3): PCM in, ADTS frames out,
-// mono to 5.1 at 44.1 or 48 kHz. Long blocks, a sine window, mid/side
-// stereo, a rate loop with a bit reservoir over band thresholds that
-// follow the signal's energy.
+// Package aac encodes and decodes AAC-LC (ISO/IEC 14496-3).
+//
+// The encoder takes PCM and gives ADTS frames, mono to 5.1 at 44.1 or
+// 48 kHz. It uses long blocks, a sine window, mid/side stereo, and a rate
+// loop with a bit reservoir over band thresholds that follow the signal's
+// energy.
+//
+// The decoder (decode.go) takes ADTS frames, or raw frames with their
+// AudioSpecificConfig, and gives PCM. It decodes the whole of AAC-LC at
+// any rate and channel configuration, a program config element's
+// included. HE-AAC's SBR and parametric stereo are not decoded, so an
+// HE-AAC stream gives its AAC-LC core.
 package aac
 
 import (
@@ -146,7 +154,7 @@ func (e *Encoder) EncodeFrame(pcm [][]float64) ([]byte, error) {
 	}
 	specs := make([]*spectrum, e.channels)
 	var in [2048]float64
-	for ch := range e.channels {
+	for ch := range pcm {
 		if len(pcm[ch]) < FrameSamples {
 			return nil, errors.New("aac: a short frame")
 		}
