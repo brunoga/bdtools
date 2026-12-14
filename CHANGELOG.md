@@ -5,6 +5,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-14
+
 ### Added
 
 - An AAC-LC decoder in Go, `internal/aac`. It decodes every rate and
@@ -1730,7 +1732,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   keeps them, which put the sound ahead of the picture on discs whose audio
   starts early (1.16 s on The Wild Robot).
 
-[Unreleased]: https://github.com/brunoga/bdtools/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/brunoga/bdtools/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/brunoga/bdtools/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/brunoga/bdtools/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/brunoga/bdtools/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/brunoga/bdtools/compare/v0.19.0...v0.20.0
