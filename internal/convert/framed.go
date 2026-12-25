@@ -3,7 +3,7 @@ package convert
 import (
 	"sync"
 
-	"github.com/brunoga/bdtools/internal/gpu"
+	"github.com/brunoga/bdtools/gpu"
 	"github.com/brunoga/bdtools/hdr"
 	"github.com/brunoga/bdtools/mvc"
 )

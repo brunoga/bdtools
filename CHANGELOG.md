@@ -14,6 +14,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   early. A program that muxes the output of package `aac` sets it to
   `aac.Delay`. bdtools itself drops the delay from its input instead, so
   its files do not change.
+- The hardware encoders and decoders are a public package,
+  `github.com/brunoga/bdtools/gpu`. It was `internal/gpu`.
 
 ### Fixed
 

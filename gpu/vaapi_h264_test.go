@@ -22,7 +22,7 @@ func TestVAAPIH264Conformance(t *testing.T) {
 	// Closed before the others open: the driver leaks what decoders closed
 	// while another display stays open hold, until decoding fails.
 	_ = probe.Close()
-	paths, _ := filepath.Glob(filepath.Join("..", "..", "testdata", "conformance", "2d", "*.264"))
+	paths, _ := filepath.Glob(filepath.Join("..", "testdata", "conformance", "2d", "*.264"))
 	if len(paths) == 0 {
 		t.Skip("no conformance streams")
 	}

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/brunoga/bdtools/internal/gpu"
+	"github.com/brunoga/bdtools/gpu"
 )
 
 // DetailTags describes a finished conversion for its file name, in the

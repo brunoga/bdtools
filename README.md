@@ -157,6 +157,7 @@ documentation has an example. These are the packages:
 | [`av1`](av1) | encodes AV1 video, Main profile at 8 and 10 bits |
 | [`dovi`](dovi) | reads and rewrites Dolby Vision RPUs, converts profile 7 to 8.1, and composes the two layers |
 | [`dts`](dts) | decodes the core of DTS and DTS-HD audio, up to 5.1 |
+| [`gpu`](gpu) | drives the hardware encoders and decoders of NVENC and NVDEC, VAAPI, VideoToolbox and Media Foundation, without cgo |
 | [`hdr`](hdr) | reads and writes HDR10 and HDR10+ metadata for HEVC and AV1 |
 | [`hevc`](hevc) | decodes HEVC video, Main and Main 10, and MV-HEVC. Also encodes it |
 | [`mkv`](mkv) | writes Matroska files from video, audio and subtitle tracks, and reads them |
@@ -349,7 +350,7 @@ variables. This example uses Intel's driver from a Flatpak runtime:
 D=/var/lib/flatpak/runtime/org.freedesktop.Platform.VAAPI.Intel/x86_64/25.08/active/files
 LIBVA_DRIVERS_PATH=$D LIBVA_DRIVER_NAME=iHD LD_LIBRARY_PATH=$D/lib \
   BDTOOLS_HEVC_SAMPLES=~/hevc-conformance BDTOOLS_MPEG2_SAMPLES=~/fate/mpeg2 \
-  go test -run 'VAAPI|GPUDecoders' ./internal/gpu
+  go test -run 'VAAPI|GPUDecoders' ./gpu
 ```
 
 The GPU libraries' structures are mirrored in Go and checked against their
@@ -373,7 +374,7 @@ where the headers are. `testdata/vaoff.c` generates `vaapi_layout.go`.
 | `internal/convert` | the Blu-ray 3D conversion pipeline behind bdtools. It holds the built-in demuxer and remuxer, resumable segmented encoding, and the 3D subtitles |
 | `hevc`, `mpeg2`, `vc1`, `internal/deint` | the HEVC, MPEG-2 and VC-1 decoders in Go, whose parsers also drive VAAPI, and a deinterlacer. They are for 2D sources |
 | `dovi`, `hdr` | Dolby Vision, that is RPU parsing and rewriting from profile 7 to 8.1, and enhancement-layer composition. Also HDR10 and HDR10+ metadata |
-| `internal/gpu` | the GPU encoders and decoders, driven in process through their system libraries. NVENC and NVDEC, VAAPI, VideoToolbox and Media Foundation |
+| `gpu` | the GPU encoders and decoders, driven in process through their system libraries. NVENC and NVDEC, VAAPI, VideoToolbox and Media Foundation |
 | `internal/bdmv` | the Blu-ray structure. Playlists, clip info, and folders and UDF images read in place |
 | `internal/esinfo` | audio and video stream headers, for the track listings |
 | `mkv` | the Matroska muxer. It takes H.264 and HEVC frame timing from picture order counts, and frames AV1 temporal units, audio and PGS. Also a streaming Matroska reader |

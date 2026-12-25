@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/brunoga/bdtools/internal/gpu"
+	"github.com/brunoga/bdtools/gpu"
 )
 
 // testPicture is a w x h NV12 (depth 8) or P010 picture whose samples

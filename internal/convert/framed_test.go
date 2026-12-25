@@ -3,7 +3,7 @@ package convert
 import (
 	"testing"
 
-	"github.com/brunoga/bdtools/internal/gpu"
+	"github.com/brunoga/bdtools/gpu"
 )
 
 // The eyes come out of a framed picture as they went in: copied from a
