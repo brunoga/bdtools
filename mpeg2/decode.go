@@ -2,8 +2,11 @@ package mpeg2
 
 import "errors"
 
-// Picture is a decoded frame, in display order: 8-bit 4:2:0 planes, the
-// displayed size of a larger buffer.
+// Picture is a decoded frame. It holds 8-bit 4:2:0 planes. Width and
+// Height are the displayed size, and the planes can be larger, so use
+// StrideY and StrideC to step from one row to the next. The planes are
+// valid only until the callback that receives the Picture returns, so
+// copy them if you need them later.
 type Picture struct {
 	Width, Height    int
 	Y, Cb, Cr        []byte
@@ -29,8 +32,8 @@ type frame struct {
 	surface     int  // the accelerator's
 }
 
-// Decoder decodes an MPEG-2 video elementary stream, access unit by
-// access unit.
+// Decoder decodes an MPEG-2 video elementary stream one access unit at a
+// time. A Decoder must be used from one goroutine.
 type Decoder struct {
 	// The sequence.
 	seq               bool
@@ -106,15 +109,21 @@ const (
 
 var errStream = errors.New("mpeg2: an invalid stream")
 
-// New makes a decoder.
+// New makes a Decoder.
 func New() *Decoder { return &Decoder{} }
 
-// Errors is how many slices could not be decoded (and were concealed by
-// what was there).
+// Errors gives how many slices could not be decoded. The decoder hides
+// such a slice by keeping what the picture held there before.
 func (d *Decoder) Errors() int { return d.errors }
 
-// Decode decodes an access unit (one or more start code units) given at
-// pts, giving out the pictures that are complete in display order.
+// Decode decodes an access unit, which is one or more units that start
+// with a start code. pts is the access unit's presentation time, and its
+// first picture carries it. A later picture in the same call gets -1.
+//
+// au can hold any number of whole units, because a picture ends only when
+// the next one starts. That means you can also pass a whole elementary
+// stream at once. Decode calls out for each picture that is complete, in
+// display order. If out returns an error, Decode stops and returns it.
 func (d *Decoder) Decode(au []byte, pts int64, out func(*Picture) error) error {
 	d.out = out
 	first := true
@@ -167,7 +176,9 @@ func (d *Decoder) Decode(au []byte, pts int64, out func(*Picture) error) error {
 	return d.endPicture()
 }
 
-// Flush gives out the last picture.
+// Flush calls out with the last picture, which the decoder holds back
+// until it knows that no earlier picture is still to come. Call it at the
+// end of the stream.
 func (d *Decoder) Flush(out func(*Picture) error) error {
 	d.out = out
 	if err := d.endPicture(); err != nil {

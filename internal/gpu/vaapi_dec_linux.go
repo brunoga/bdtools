@@ -11,7 +11,7 @@ import (
 	"unsafe"
 
 	"github.com/brunoga/bdtools/internal/hevc"
-	"github.com/brunoga/bdtools/internal/mpeg2"
+	"github.com/brunoga/bdtools/mpeg2"
 	"github.com/brunoga/bdtools/mvc"
 )
 

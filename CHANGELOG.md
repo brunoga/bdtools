@@ -14,6 +14,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The resampler is a public package, `github.com/brunoga/bdtools/resample`.
   It was `internal/resample`. `resample.New` now returns an error for a rate
   that is not positive, or for two rates with no small common ratio.
+- The MPEG-2 decoder is a public package, `github.com/brunoga/bdtools/mpeg2`.
+  It was `internal/mpeg2`.
 
 ### Fixed
 

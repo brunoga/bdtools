@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/brunoga/bdtools/internal/mpeg2"
+	"github.com/brunoga/bdtools/mpeg2"
 )
 
 // VAAPI decodes MPEG-2 (frame and field pictures, every prediction mode)

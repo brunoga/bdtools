@@ -48,7 +48,7 @@ of its standard.
 |---|---|---|---|---|
 | H.264 / MVC | [`mvc`](mvc) | Baseline, Main and High; Stereo High and Multiview High with two views; progressive pictures | the JVT conformance streams, and a whole 3D Blu-ray byte for byte against edge264 | ~1100 stereo pairs/s, 113 on one core |
 | HEVC | `internal/hevc` | Main and Main 10, which is everything Ultra HD Blu-ray uses | all 152 JCT-VC conformance streams of those profiles, byte for byte against ffmpeg | ~250 fps for a disc's 4K stream |
-| MPEG-2 | `internal/mpeg2` | Main Profile, frame and field pictures | the ISO conformance streams, within the transform's tolerance of ffmpeg, 64 dB and up | ~30 fps for 1080i |
+| MPEG-2 | [`mpeg2`](mpeg2) | Main Profile, frame and field pictures | the ISO conformance streams, within the transform's tolerance of ffmpeg, 64 dB and up | ~30 fps for 1080i |
 | VC-1 | `internal/vc1` | Advanced Profile, progressive and interlaced | the SMPTE conformance streams, and a VC-1 Blu-ray byte for byte against ffmpeg | ~110 fps for 1080p on one core |
 
 The HEVC, MPEG-2 and H.264 parsers also drive VAAPI, which Intel and AMD
@@ -154,6 +154,7 @@ These are the packages that are public so far:
 | [`ac3`](ac3) | encodes 48 kHz PCM as AC-3, from mono to 5.1 |
 | [`dts`](dts) | decodes the core of DTS and DTS-HD audio, up to 5.1 |
 | [`resample`](resample) | changes the sampling rate of audio, from any whole rate to any other |
+| [`mpeg2`](mpeg2) | decodes MPEG-2 video, Main Profile |
 
 These packages follow the version of bdtools. Until bdtools reaches 1.0, a
 minor release can change their API, and the changelog says when one does.
@@ -324,7 +325,7 @@ missing, and they compare against ffmpeg, so ffmpeg must be installed:
 
 ```sh
 BDTOOLS_HEVC_SAMPLES=~/hevc-conformance go test -run Conformance ./internal/hevc   # JCT-VC *.bit
-BDTOOLS_MPEG2_SAMPLES=~/fate/mpeg2 go test -run Conformance ./internal/mpeg2        # FATE's mpeg2/
+BDTOOLS_MPEG2_SAMPLES=~/fate/mpeg2 go test -run Conformance ./mpeg2        # FATE's mpeg2/
 BDTOOLS_VC1_SAMPLES=~/fate/vc1 go test -run Conformance ./internal/vc1              # FATE's vc1/
 BDTOOLS_HEVC_BENCH=uhd.hevc go test -bench Decode -run X ./internal/hevc
 ```
@@ -359,7 +360,7 @@ where the headers are. `testdata/vaoff.c` generates `vaapi_layout.go`.
 | `cmd/mvcdec`, `cmd/bdtools` | the commands |
 | `tools/pgskodi`, `tools/felrd`, `tools/qcmp`, `tools/refdump` | `pgskodi` splits wide PGS subtitles for Kodi in films converted before bdtools did it. `felrd` measures Dolby Vision FEL encodes against the source's composition. `qcmp` measures any encode against its source in PSNR, VMAF and CAMBI banding, Dolby Vision FEL and 3D sources included. `refdump` is the edge264 reference dumper |
 | `internal/convert` | the Blu-ray 3D conversion pipeline behind bdtools. It holds the built-in demuxer and remuxer, resumable segmented encoding, and the 3D subtitles |
-| `internal/hevc`, `internal/mpeg2`, `internal/vc1`, `internal/deint` | the HEVC, MPEG-2 and VC-1 decoders in Go, whose parsers also drive VAAPI, and a deinterlacer. They are for 2D sources |
+| `internal/hevc`, `mpeg2`, `internal/vc1`, `internal/deint` | the HEVC, MPEG-2 and VC-1 decoders in Go, whose parsers also drive VAAPI, and a deinterlacer. They are for 2D sources |
 | `internal/dovi`, `internal/hdr` | Dolby Vision, that is RPU parsing and rewriting from profile 7 to 8.1, and enhancement-layer composition. Also HDR10 and HDR10+ metadata |
 | `internal/gpu` | the GPU encoders and decoders, driven in process through their system libraries. NVENC and NVDEC, VAAPI, VideoToolbox and Media Foundation |
 | `internal/bdmv` | the Blu-ray structure. Playlists, clip info, and folders and UDF images read in place |

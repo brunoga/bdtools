@@ -2,7 +2,7 @@
 
 package gpu
 
-import "github.com/brunoga/bdtools/internal/mpeg2"
+import "github.com/brunoga/bdtools/mpeg2"
 
 // VAAPI decoding of MPEG-2, the parser here (internal/mpeg2) driving it;
 // interlaced frames are deinterlaced here, as with the decoder in Go.

@@ -5,7 +5,9 @@ package mpeg2
 // picture's slices to the accelerator (VAAPI) in place of decoding them.
 // Frames live in the accelerator's surfaces.
 
-// Accel decodes pictures for the decoder.
+// Accel is a hardware decoder that decodes pictures for a Decoder. The
+// Decoder parses the stream and gives the Accel each picture's parameters
+// and slices. Surface numbers are the Accel's own.
 type Accel interface {
 	// NewSurface gives a surface for frames of the size (the coded size:
 	// whole macroblocks). The surfaces of another size have all been
@@ -21,7 +23,8 @@ type Accel interface {
 	Output(surface int, p *Picture) error
 }
 
-// AccelPicture is a picture's parameters, the standard's syntax elements.
+// AccelPicture holds a picture's parameters. The fields are the syntax
+// elements of the standard with the same names.
 type AccelPicture struct {
 	Surface int
 	// Forward and Backward are the reference frames' surfaces (-1: none).
@@ -46,7 +49,8 @@ type AccelPicture struct {
 	IntraQ, NonIntraQ [64]uint8
 }
 
-// AccelSlice is a slice: its data, from its start code, and its header.
+// AccelSlice is one slice. Data starts at the slice's start code, and
+// the other fields come from its header.
 type AccelSlice struct {
 	Data []byte
 	// MacroblockOffset is where the first macroblock starts, in bits from
@@ -57,7 +61,8 @@ type AccelSlice struct {
 	IntraSlice         bool
 }
 
-// SetAccel makes the decoder decode through a, from the next sequence.
+// SetAccel makes the decoder decode through a, starting at the next
+// sequence header.
 func (d *Decoder) SetAccel(a Accel) { d.accel = a }
 
 // accelSlice queues a slice of the current picture.
