@@ -612,7 +612,7 @@ func TestRunnerCarriesDolbyVision(t *testing.T) {
 		"log-level=error:bframes=3:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc", "-f", "hevc", es); err != nil {
 		t.Skipf("making the base layer: %v", err)
 	}
-	fixture, err := os.ReadFile(filepath.Join("..", "dovi", "testdata", "fel-cmv29.bin"))
+	fixture, err := os.ReadFile(filepath.Join("..", "..", "dovi", "testdata", "fel-cmv29.bin"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -756,7 +756,7 @@ func makeFELSource(t *testing.T, blCRF, elFrom int) felSource {
 	}
 	fs := felSource{blES: encode("bl.hevc", "gradients", w, h, blCRF, gop, "null"),
 		elES: encode("el.hevc", "testsrc2", w/2, h/2, 10, gop, lowContrast), w: w, h: h}
-	fixture, err := os.ReadFile(filepath.Join("..", "dovi", "testdata", "fel-cmv29.bin"))
+	fixture, err := os.ReadFile(filepath.Join("..", "..", "dovi", "testdata", "fel-cmv29.bin"))
 	if err != nil {
 		t.Fatal(err)
 	}
