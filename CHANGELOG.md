@@ -30,6 +30,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the temporal units as byte slices.
 - The HDR10 and HDR10+ metadata package is public,
   `github.com/brunoga/bdtools/hdr`. It was `internal/hdr`.
+- The Matroska muxer and reader are a public package,
+  `github.com/brunoga/bdtools/mkv`. It was `internal/mkv`.
 
 ### Fixed
 

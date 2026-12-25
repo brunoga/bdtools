@@ -167,7 +167,7 @@ func TestReaderMatchesMkvextract(t *testing.T) {
 		t.Skip("no mkvmerge/mkvextract")
 	}
 	dir := t.TempDir()
-	src := filepath.Join("..", "..", "testdata", "bluray", "src")
+	src := filepath.Join("..", "testdata", "bluray", "src")
 	for name, args := range map[string][]string{
 		"plain":  {filepath.Join(src, "a.ac3"), filepath.Join(src, "d.dts")},
 		"zlib":   {"--compression", "0:zlib", filepath.Join(src, "a.ac3")},

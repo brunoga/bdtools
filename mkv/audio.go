@@ -20,11 +20,13 @@ const (
 	AAC                       // AAC in ADTS frames (given raw, the configuration in the codec private data)
 )
 
-// AudioSource reads a demuxed audio file frame by frame. A Blu-ray stream
-// can carry a lossy core next to (or inside) its main coding — the AC-3
-// frames between TrueHD's access units, the AC-3 independent substream of a
-// 7.1 E-AC-3 track, the DTS core of DTS-HD — and Core selects which of the
-// two this source produces.
+// AudioSource reads a demuxed audio file one frame at a time.
+//
+// A Blu-ray audio stream can carry a lossy core beside its main coding,
+// or inside it. TrueHD has AC-3 frames between its access units, a 7.1
+// E-AC-3 track has an AC-3 independent substream, and DTS-HD has a DTS
+// core. The core argument of NewAudioSource selects which of the two the
+// source gives.
 type AudioSource struct {
 	format AudioFormat
 	core   bool
@@ -98,9 +100,10 @@ func NewAudioSource(r io.Reader, format AudioFormat, core bool, lang string) (*A
 	return a, nil
 }
 
-// HasCore reports whether the stream carries a separate lossy core: the
-// AC-3 frames of a TrueHD stream, the core of DTS-HD. (The AC-3 part of a
-// 7.1 E-AC-3 track is not one: it is half of each E-AC-3 frame, and stays.)
+// HasCore reports whether the stream carries a separate lossy core, such
+// as the AC-3 frames of a TrueHD stream or the core of DTS-HD. The AC-3
+// part of a 7.1 E-AC-3 track does not count, because it is half of each
+// E-AC-3 frame and cannot be taken out.
 func HasCore(r io.Reader, format AudioFormat) bool {
 	b := make([]byte, 1<<16)
 	n, _ := io.ReadFull(r, b)
@@ -127,12 +130,12 @@ func (a *AudioSource) SetName(n string) { a.track.Name = n }
 // the track starts at zero and runs by its sample count.
 func (a *AudioSource) SetSyncPoints(sp []SyncPoint) { a.sync = sp }
 
-// Delay is when the track starts, if the source starts it after the
-// picture; Gaps is how far each later move to the source's timestamps
-// shifted it.
+// Delay gives when the track starts, if the source starts it after the
+// picture.
 func (a *AudioSource) Delay() time.Duration { return a.delay }
 
-// Gaps reports the gaps in the source the track was moved across.
+// Gaps gives the gaps in the source that the track was moved across. Each
+// entry is how far a move to the source's timestamps shifted the track.
 func (a *AudioSource) Gaps() []time.Duration { return a.gaps }
 
 // pos is the file offset of the next unread byte.
@@ -716,9 +719,9 @@ func (h adtsInfo) config() []byte {
 	return []byte{byte(h.object<<3 | h.rateIndex>>1), byte(h.rateIndex&1<<7 | h.chanConfig<<3)}
 }
 
-// ADTSHeader makes an ADTS header for a raw AAC frame of n bytes with the
-// AudioSpecificConfig asc (object type, rate index, channels from its
-// first 13 bits).
+// ADTSHeader makes an ADTS header for a raw AAC frame of n bytes. It takes
+// the object type, the rate index and the channel configuration from the
+// first 13 bits of the AudioSpecificConfig asc.
 func ADTSHeader(asc []byte, n int) []byte {
 	if len(asc) < 2 {
 		return nil

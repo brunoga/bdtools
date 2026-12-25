@@ -26,7 +26,7 @@ import (
 
 	"github.com/brunoga/bdtools/internal/bdmv"
 	"github.com/brunoga/bdtools/internal/esinfo"
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 	"github.com/brunoga/bdtools/m2ts"
 )
 

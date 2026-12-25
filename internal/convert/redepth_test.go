@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // A 3D source's depth changed: its pictures made again, out side by side,

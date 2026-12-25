@@ -64,7 +64,7 @@ func layerSums(t *testing.T, data []byte, threads int) (sums [2]string, n [2]int
 // NVENC's MV-HEVC (the left view as the base layer, the right predicted
 // from it) decodes as ffmpeg decodes it, both views.
 func TestDecodeMVHEVC(t *testing.T) {
-	data, err := os.ReadFile("../internal/mkv/testdata/mvhevc.hevc")
+	data, err := os.ReadFile("../mkv/testdata/mvhevc.hevc")
 	if err != nil {
 		t.Fatal(err)
 	}

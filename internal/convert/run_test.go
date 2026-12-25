@@ -21,7 +21,7 @@ import (
 	"github.com/brunoga/bdtools/internal/dovi"
 	"github.com/brunoga/bdtools/internal/gpu"
 	"github.com/brunoga/bdtools/hevc"
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 	"github.com/brunoga/bdtools/internal/mp4"
 	"github.com/brunoga/bdtools/mvc"
 )
@@ -1582,7 +1582,7 @@ func TestRunnerConvertsMVHEVCSources(t *testing.T) {
 	}
 	work := t.TempDir()
 	src := filepath.Join(work, "Spatial.mp4")
-	vf, err := os.Open("../mkv/testdata/mvhevc.hevc")
+	vf, err := os.Open("../../mkv/testdata/mvhevc.hevc")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 	"github.com/brunoga/bdtools/internal/mp4"
 )
 

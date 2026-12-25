@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // A PGS track read as text: the fixture's subtitles (drawn as a disc

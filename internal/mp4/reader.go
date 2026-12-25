@@ -9,7 +9,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // Reader reads an MP4 or QuickTime file's samples in file order, each as

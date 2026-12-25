@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 	"github.com/brunoga/bdtools/internal/mp4"
 )
 
@@ -16,7 +16,7 @@ import (
 // boxes), its movie box at the end as this program writes it.
 func mvhevcFile(t *testing.T, stereoMode int) []byte {
 	t.Helper()
-	f, err := os.Open("../internal/mkv/testdata/mvhevc.hevc")
+	f, err := os.Open("../mkv/testdata/mvhevc.hevc")
 	if err != nil {
 		t.Fatal(err)
 	}

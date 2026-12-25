@@ -104,7 +104,7 @@ func TestAV1Muxes(t *testing.T) {
 }
 
 func TestAV1SequenceHeaderFields(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join("..", "..", "testdata", "mkv", "av1.obu"))
+	b, err := os.ReadFile(filepath.Join("..", "testdata", "mkv", "av1.obu"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestAV1FromIVF(t *testing.T) {
 }
 
 func FuzzAV1Source(f *testing.F) {
-	b, err := os.ReadFile(filepath.Join("..", "..", "testdata", "mkv", "av1.obu"))
+	b, err := os.ReadFile(filepath.Join("..", "testdata", "mkv", "av1.obu"))
 	if err == nil {
 		f.Add(b[:min(len(b), 2048)])
 	}

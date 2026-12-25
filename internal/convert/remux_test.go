@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // A remux is one step: nothing is decoded, stacked or encoded.

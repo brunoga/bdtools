@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // A picture's bars: black rows and columns at its edges, a stray bright

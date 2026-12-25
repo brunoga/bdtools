@@ -8,7 +8,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // compositor draws display sets as a player does: objects kept by id

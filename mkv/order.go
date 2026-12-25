@@ -2,11 +2,12 @@ package mkv
 
 import "errors"
 
-// HEVCOrder puts an HEVC stream's access units, met in decoding order, in
-// display order: Key gives each one a number that sorts it there, its
-// picture order count past every earlier coded video sequence's. Decoders
-// that give pictures back in the order of the timestamps they were given
-// (VideoToolbox) need such timestamps.
+// HEVCOrder gives the access units of an HEVC stream, which arrive in
+// decoding order, keys that sort them in display order. A key is the
+// picture order count, counted on from the end of every earlier coded
+// video sequence. Some decoders, VideoToolbox among them, give pictures
+// back in the order of the timestamps they were given, so they need such
+// keys as timestamps.
 type HEVCOrder struct {
 	params paramSets
 	poc    hevcPOC
@@ -18,7 +19,7 @@ type HEVCOrder struct {
 // pictures of the next, whose POCs are negative.
 const cvsGap = 1 << 20
 
-// Key is an Annex B access unit's display key.
+// Key gives the display key of an access unit in Annex B format.
 func (o *HEVCOrder) Key(au []byte) (int64, error) {
 	nals, _ := splitNALsAt(au)
 	for _, n := range nals {

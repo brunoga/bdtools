@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // ffprobeTimes is ffprobe's presentation times of a stream's packets.
@@ -144,7 +144,7 @@ func TestReaderMVHEVC(t *testing.T) {
 // writeStereoTestFile muxes the MV-HEVC test stream into an MP4.
 func writeStereoTestFile(t *testing.T, path string) {
 	t.Helper()
-	f, err := os.Open("../mkv/testdata/mvhevc.hevc")
+	f, err := os.Open("../../mkv/testdata/mvhevc.hevc")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // A DTS or PCM track in an MP4 output: the file's players (Apple's, the
