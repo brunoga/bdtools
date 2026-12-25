@@ -52,6 +52,13 @@ type Track struct {
 	SampleRate int
 	Channels   int
 	BitDepth   int
+	// Priming is how many samples at the start of an audio track a player
+	// must drop, because the encoder put them there. An AAC encoder's
+	// delay is one example. The MP4 muxer writes it in the track's edit
+	// list, which is where Apple's players look for it. Without it they
+	// guess a delay of their own, and the sound plays early. The Matroska
+	// muxer does not write it.
+	Priming int
 }
 
 // BlockAddition is a track's BlockAdditionMapping: what a kind of data
