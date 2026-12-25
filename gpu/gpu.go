@@ -1,12 +1,17 @@
-// Package gpu drives GPU video encoders and decoders through their system
-// libraries — NVENC and NVDEC (NVIDIA's driver), VAAPI (Mesa, Intel's media
-// driver), VideoToolbox (macOS) and Media Foundation (Windows) — loaded at
-// run time, so bdtools needs neither cgo nor ffmpeg for hardware video.
+// Package gpu drives hardware video encoders and decoders through their
+// system libraries. It supports NVENC and NVDEC, which come with NVIDIA's
+// driver, VAAPI, which Mesa and Intel's media driver provide on Linux,
+// VideoToolbox on macOS, and Media Foundation on Windows. The package loads
+// these libraries at run time, so it needs neither cgo nor ffmpeg.
 //
-// Each encoder takes NV12 pictures (P010 for 10-bit) and writes an Annex B
-// H.264 or HEVC stream, or an AV1 stream of OBUs in the low-overhead format
-// (each with its size), temporal unit after temporal unit. Each decoder
-// takes a compressed stream and gives back pictures in the same layouts.
+// Each encoder takes NV12 pictures, or P010 pictures for 10 bits. It writes
+// an Annex B H.264 or HEVC stream, or an AV1 stream of OBUs in the low-
+// overhead format, where each OBU carries its size. Each decoder takes a
+// compressed stream and gives back pictures in the same layouts.
+//
+// Open starts an encoder, and OpenDecoder starts a decoder. Both return an
+// error that wraps ErrUnavailable or ErrDecodeUnavailable when the library
+// or the device is not there, so a program can try one kind after another.
 package gpu
 
 import (
@@ -157,8 +162,9 @@ func Open(k Kind, cfg Config, w io.Writer) (Encoder, error) {
 	return nil, ErrUnavailable
 }
 
-// VTQuality maps a constant quantiser, lower is better, onto VideoToolbox's
-// quality, 0 to 1 with higher better: QP 0 is 1, QP 51 is 0.
+// VTQuality maps a constant quantiser, where lower is better, onto
+// VideoToolbox's quality, which goes from 0 to 1 with higher better. QP 0
+// maps to 1, and QP 51 maps to 0.
 func VTQuality(qp int) float64 { return max(0, min(1, 1-float64(qp)/51)) }
 
 // VTBitRate picks an average bit rate, in bits per second, for a

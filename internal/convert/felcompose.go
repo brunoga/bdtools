@@ -2,7 +2,7 @@ package convert
 
 import (
 	"github.com/brunoga/bdtools/dovi"
-	"github.com/brunoga/bdtools/internal/gpu"
+	"github.com/brunoga/bdtools/gpu"
 )
 
 // A Dolby Vision full enhancement layer (FEL), composed into the picture.

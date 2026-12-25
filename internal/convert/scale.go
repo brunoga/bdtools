@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"sync"
 
-	"github.com/brunoga/bdtools/internal/gpu"
+	"github.com/brunoga/bdtools/gpu"
 )
 
 // Scaling a 2D conversion's pictures (--scale): a separable Lanczos-3

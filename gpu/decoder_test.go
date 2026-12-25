@@ -175,7 +175,7 @@ func TestGPUDecodersMatchFFmpeg(t *testing.T) {
 		w, h   int
 		depth  int
 	}{
-		{"H.264 (the MVC fixture's base view)", DecodeH264, filepath.Join("..", "..", "testdata", "mvc-source", "mvc_base.264"), "h264", "nv12", 640, 480, 8},
+		{"H.264 (the MVC fixture's base view)", DecodeH264, filepath.Join("..", "testdata", "mvc-source", "mvc_base.264"), "h264", "nv12", 640, 480, 8},
 		{"HEVC 8-bit, B-frames, cropped", DecodeHEVC, gen("a.hevc", "-c:v", "libx265", "-x265-params", "bframes=3:log-level=error", "-pix_fmt", "yuv420p"), "hevc", "nv12", 640, 360, 8},
 		{"HEVC 10-bit", DecodeHEVC, gen("b.hevc", "-c:v", "libx265", "-x265-params", "bframes=3:log-level=error", "-pix_fmt", "yuv420p10le"), "hevc", "p010le", 640, 360, 10},
 		{"MPEG-2, B-frames", DecodeMPEG2, gen("c.m2v", "-c:v", "mpeg2video", "-bf", "2", "-q:v", "4"), "mpegvideo", "nv12", 640, 360, 8},

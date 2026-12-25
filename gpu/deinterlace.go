@@ -20,8 +20,8 @@ type PlanarPicture struct {
 	Color                      ColorInfo
 }
 
-// Deinterlacing deinterlaces a decoder's pictures and hands them on as
-// NV12.
+// Deinterlacing deinterlaces the pictures of a software decoder and hands
+// them on as NV12.
 type Deinterlacing struct {
 	di      *deint.Deinterlacer
 	picture func(*DecodedPicture) error
@@ -31,15 +31,17 @@ type Deinterlacing struct {
 	info    PlanarPicture // the latest picture's stream information
 }
 
-// NewDeinterlacing gives the pictures taken to picture.
+// NewDeinterlacing makes a Deinterlacing that gives each deinterlaced
+// picture to picture.
 func NewDeinterlacing(picture func(*DecodedPicture) error) *Deinterlacing {
 	g := &Deinterlacing{picture: picture}
 	g.di = deint.New(g.give)
 	return g
 }
 
-// Take copies a decoded picture (the decoders reuse their buffers) for the
-// deinterlacer, which holds the one after the frame it gives out.
+// Take copies a decoded picture for the deinterlacer, because the decoders
+// reuse their buffers. The deinterlacer holds each frame until the one after
+// it arrives.
 func (g *Deinterlacing) Take(p *PlanarPicture) error {
 	g.info = *p
 	w, h := p.Width, p.Height
@@ -101,7 +103,7 @@ func (g *Deinterlacing) give(f *deint.Frame) error {
 // Flush gives out the frames the deinterlacer holds.
 func (g *Deinterlacing) Flush() error { return g.di.Flush() }
 
-// MPEG2Picture is an MPEG-2 decoder's picture as a PlanarPicture.
+// MPEG2Picture turns a picture from package mpeg2 into a PlanarPicture.
 func MPEG2Picture(p *mpeg2.Picture) *PlanarPicture {
 	return &PlanarPicture{Width: p.Width, Height: p.Height, Y: p.Y, Cb: p.Cb, Cr: p.Cr,
 		StrideY: p.StrideY, StrideC: p.StrideC, PTS: p.PTS, Interlaced: !p.Progressive, TopFieldFirst: p.TopFieldFirst,

@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/brunoga/bdtools/dovi"
-	"github.com/brunoga/bdtools/internal/gpu"
+	"github.com/brunoga/bdtools/gpu"
 )
 
 // Crop is how many rows and columns come off each edge of the picture

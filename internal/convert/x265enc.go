@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/brunoga/bdtools/internal/gpu"
+	"github.com/brunoga/bdtools/gpu"
 )
 
 // x265 as an encoder in process: a gpu.Encoder over an x265 process, fed

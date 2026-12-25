@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/brunoga/bdtools/internal/gpu"
+	"github.com/brunoga/bdtools/gpu"
 )
 
 // fakeDecoder gives a picture for every access unit, or fails at one.

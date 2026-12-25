@@ -30,7 +30,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/brunoga/bdtools/internal/gpu"
+	"github.com/brunoga/bdtools/gpu"
 )
 
 // Tool is an external program the conversion depends on.

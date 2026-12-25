@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/gpu"
+	"github.com/brunoga/bdtools/gpu"
 )
 
 // Subtitles burned into the picture (--burn-subs), for an output that
