@@ -10,17 +10,18 @@ import (
 	"sync"
 )
 
-// Encoder codes pictures as an HEVC stream: an IDR picture every Keyint
-// pictures, then groups of BFrames + 1 pictures each coded as an anchor
-// P picture followed by its B pictures in a hierarchy, each predicted
-// from the pictures around it.
+// Encoder codes pictures as an HEVC stream. It codes an IDR picture every
+// Keyint pictures. Between them, it codes groups of BFrames + 1 pictures.
+// Each group is an anchor P picture followed by its B pictures, which
+// form a hierarchy and predict from the pictures around them.
 //
-// Pictures are coded in a pipeline: a picture starts as soon as the
-// pictures it predicts from are decoded (by the decoder in the loop,
-// which gets the access units in decoding order), several at once, each
-// on a wavefront of CTB rows. In decoding order each anchor precedes the
-// B pictures of the group before it, so the anchors, which only need
-// each other, run ahead while the B pictures fill in.
+// The encoder codes several pictures at once in a pipeline. A picture
+// starts as soon as the pictures it predicts from are decoded, by the
+// decoder that the encoder runs on its own output. Each picture is coded
+// a few rows of CTBs at a time, as a wavefront. In decoding order, each
+// anchor comes before the B pictures of the group before it. So the
+// anchors, which only need each other, run ahead while the B pictures
+// fill in behind them.
 type Encoder struct {
 	o   EncoderOptions
 	c   encParams
@@ -114,8 +115,10 @@ const (
 	jobCoded
 )
 
-// EncoderStats is what an encoder has done: pictures and bytes written,
-// and the squared error of its reconstructions per plane, for a PSNR.
+// EncoderStats is what an encoder has done. It counts the pictures and
+// bytes written. SSE and Samples hold the squared error of the encoder's
+// reconstructed pictures and the number of samples, for each plane, which
+// PSNR uses.
 type EncoderStats struct {
 	Pictures int
 	Bytes    int64
@@ -123,7 +126,8 @@ type EncoderStats struct {
 	Samples  [3]float64
 }
 
-// PSNR of plane ci (0 luma, 1 Cb, 2 Cr) of the pictures coded, in dB.
+// PSNR gives the PSNR in dB of the pictures coded so far, for plane ci.
+// ci is 0 for luma, 1 for Cb and 2 for Cr.
 func (s *EncoderStats) PSNR(ci, bitDepth int) float64 {
 	if s.SSE[ci] == 0 {
 		return 99
@@ -132,7 +136,7 @@ func (s *EncoderStats) PSNR(ci, bitDepth int) float64 {
 	return 10 * math.Log10(maxV*maxV*s.Samples[ci]/s.SSE[ci])
 }
 
-// Stats reports what the encoder has done.
+// Stats reports what the encoder has done so far.
 func (e *Encoder) Stats() EncoderStats {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -181,7 +185,8 @@ type EncoderOptions struct {
 	FullRange                   bool
 }
 
-// NewEncoder makes an encoder for the options.
+// NewEncoder makes an Encoder with the options o. It fails if an option
+// has a value that the encoder does not support.
 func NewEncoder(o EncoderOptions) (*Encoder, error) {
 	if o.BitDepth == 0 {
 		o.BitDepth = 8
@@ -305,9 +310,11 @@ func (e *Encoder) buffer(src *Source) *Source {
 	return b
 }
 
-// Encode takes a picture, returning the access units ready: a group's
-// once it is coded, in decoding order, the parameter sets before an IDR
-// picture. It blocks while the pipeline is full.
+// Encode takes the next picture in display order. The encoder copies it,
+// so you can reuse src. Encode returns the access units that are ready,
+// in decoding order. That is usually none, because a group of pictures
+// comes out only once all of it is coded. The parameter sets come before
+// each IDR picture. Encode blocks while the pipeline is full.
 func (e *Encoder) Encode(src *Source) ([][]byte, error) {
 	if e.o.Views != 1 {
 		return nil, errors.New("hevc: an encoder of two views takes them with EncodeStereo")
@@ -320,8 +327,9 @@ func (e *Encoder) Encode(src *Source) ([][]byte, error) {
 	return e.collect(false)
 }
 
-// EncodeStereo takes a picture of two views (an encoder of Views 2): each
-// access unit holds the left view's picture and the right's.
+// EncodeStereo takes the next picture of both views, for an encoder made
+// with Views set to 2. It works like Encode, and each access unit it
+// returns holds the left view's picture and then the right's.
 func (e *Encoder) EncodeStereo(left, right *Source) ([][]byte, error) {
 	if e.o.Views != 2 {
 		return nil, errors.New("hevc: an encoder of one view takes its pictures with Encode")
@@ -454,9 +462,10 @@ func (e *Encoder) toCode() int {
 	return n
 }
 
-// Flush codes the pictures waiting and ends the stream, returning the
-// access units left; with the verification, it checks that the stream
-// decoded to the encoder's pictures, all of them, in display order.
+// Flush codes the pictures still waiting, ends the stream, and returns
+// the access units that are left. Unless NoVerify is set, it also checks
+// that the stream decoded to the encoder's own pictures, all of them and
+// in display order, and returns an error if it did not.
 func (e *Encoder) Flush() ([][]byte, error) {
 	e.planFlush()
 	aus, err := e.collect(true)

@@ -9,6 +9,18 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The AC-3 encoder is a public package, `github.com/brunoga/bdtools/ac3`,
   so other Go programs can use it. It was `internal/ac3`.
+- The DTS core decoder is a public package, `github.com/brunoga/bdtools/dts`.
+  It was `internal/dts`. Its speaker constants now have a type, `dts.Speaker`.
+- The resampler is a public package, `github.com/brunoga/bdtools/resample`.
+  It was `internal/resample`. `resample.New` now returns an error for a rate
+  that is not positive, or for two rates with no small common ratio.
+- The MPEG-2 decoder is a public package, `github.com/brunoga/bdtools/mpeg2`.
+  It was `internal/mpeg2`.
+- The VC-1 decoder is a public package, `github.com/brunoga/bdtools/vc1`.
+  It was `internal/vc1`. `vc1.SplitFrames` is new, and splits an elementary
+  stream into the access units that `Decode` takes.
+- The HEVC decoder and encoder are a public package,
+  `github.com/brunoga/bdtools/hevc`. It was `internal/hevc`.
 
 ### Fixed
 

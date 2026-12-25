@@ -2,7 +2,7 @@ package gpu
 
 import (
 	"github.com/brunoga/bdtools/internal/deint"
-	"github.com/brunoga/bdtools/internal/mpeg2"
+	"github.com/brunoga/bdtools/mpeg2"
 )
 
 // The decoders that give 8-bit 4:2:0 planes (MPEG-2 and VC-1, in Go or on

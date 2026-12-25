@@ -1,7 +1,10 @@
 package vc1
 
-// Picture is a decoded frame, in display order: 8-bit 4:2:0 planes, the
-// coded size of a larger buffer.
+// Picture is a decoded frame. It holds 8-bit 4:2:0 planes. Width and
+// Height are the coded size, and the planes can be larger, so use StrideY
+// and StrideC to step from one row to the next. The planes are valid only
+// until the callback that receives the Picture returns, so copy them if
+// you need them later.
 type Picture struct {
 	Width, Height    int
 	Y, Cb, Cr        []byte
@@ -35,8 +38,10 @@ type frame struct {
 	intraMB  []bool
 }
 
-// Decoder decodes a VC-1 Advanced Profile elementary stream, access unit by
-// access unit (each a frame: its start codes and their units).
+// Decoder decodes a VC-1 Advanced Profile elementary stream one access
+// unit at a time. An access unit is one frame, with the units that start
+// with a start code before and after it. SplitFrames splits a stream into
+// access units. A Decoder must be used from one goroutine.
 type Decoder struct {
 	seq           seqHeader
 	ep            entryPoint
@@ -85,14 +90,14 @@ type Decoder struct {
 	out func(*Picture) error
 }
 
-// New makes a decoder.
+// New makes a Decoder.
 func New() *Decoder {
 	initVLCs()
 	return &Decoder{}
 }
 
-// Errors is how many pictures or slices could not be decoded (and were
-// concealed by what was there).
+// Errors gives how many pictures or slices could not be decoded. The
+// decoder hides such a part by keeping what the picture held there before.
 func (d *Decoder) Errors() int { return d.errors }
 
 // Start codes' last bytes.
@@ -162,8 +167,10 @@ func unescape(b []byte) []byte {
 	return out
 }
 
-// Decode decodes an access unit given at pts, giving out the pictures that
-// are complete, in display order.
+// Decode decodes one access unit. pts is its presentation time, and the
+// picture carries it. Decode calls out for each picture that is now
+// complete, in display order. If out returns an error, Decode stops and
+// returns it.
 func (d *Decoder) Decode(au []byte, pts int64, out func(*Picture) error) error {
 	d.out = out
 	us := units(au)
@@ -277,7 +284,9 @@ func (d *Decoder) emit(f *frame) error {
 	return d.out(p)
 }
 
-// Flush gives out the last reference frame.
+// Flush calls out with the last reference frame, which the decoder holds
+// back until it knows that no earlier picture is still to come. Call it at
+// the end of the stream.
 func (d *Decoder) Flush(out func(*Picture) error) error {
 	d.out = out
 	if d.next == nil {

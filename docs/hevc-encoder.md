@@ -1,7 +1,7 @@
 # The HEVC encoder
 
 This is a software HEVC encoder written in Go. It lives in package
-`internal/hevc`, beside the decoder. It exists so that `--encoder builtin`
+`hevc`, beside the decoder. It exists so that `--encoder builtin`
 can code HEVC without x265 or a GPU, in 2D and side by side first and,
 later, as MV-HEVC. Work on it started on 2026-10-16.
 
@@ -56,7 +56,7 @@ squared error of the reconstruction. Lambda follows HM's
 ## Status
 
 - 2026-10-16: milestone 1 is done. The code is in
-  `internal/hevc/enc*.go`. It has an `Encoder` with `NewEncoder`,
+  `hevc/enc*.go`. It has an `Encoder` with `NewEncoder`,
   `Encode`, `Flush` and `Stats`, a picture coder that decides
   the CU quadtree, the TU split and the intra mode by rate-distortion,
   the CABAC encoder and its cost estimator, the residual writer, the

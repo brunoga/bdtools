@@ -20,7 +20,7 @@ import (
 
 	"github.com/brunoga/bdtools/internal/dovi"
 	"github.com/brunoga/bdtools/internal/gpu"
-	"github.com/brunoga/bdtools/internal/hevc"
+	"github.com/brunoga/bdtools/hevc"
 	"github.com/brunoga/bdtools/internal/mkv"
 	"github.com/brunoga/bdtools/internal/mp4"
 	"github.com/brunoga/bdtools/mvc"

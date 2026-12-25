@@ -1,6 +1,17 @@
-// Package hevc decodes H.265/HEVC Main and Main 10 video in Go (4:2:0, 8
-// and 10 bits, every tool of those profiles): a fallback where no GPU
-// decodes an Ultra HD Blu-ray's HEVC.
+// Package hevc decodes and encodes H.265/HEVC video.
+//
+// The decoder decodes the Main and Main 10 profiles, which is everything
+// that Ultra HD Blu-ray discs use. That means 4:2:0 pictures at 8 and 10
+// bits, with every coding tool of those profiles. It can also decode the
+// second view of MV-HEVC.
+//
+// The encoder writes Main and Main 10 streams, and MV-HEVC streams with
+// two views. It writes Annex B access units, where each NAL unit starts
+// with a start code.
+//
+// The decoder can also hand each picture to a hardware decoder through an
+// Accel. The decoder then parses the stream and the hardware decodes the
+// pictures. bdtools uses this for VAAPI, which has no parser of its own.
 package hevc
 
 import "errors"
@@ -14,8 +25,8 @@ type unsupported string
 
 func (u unsupported) Error() string { return "hevc: " + string(u) + " is not supported" }
 
-// IsUnsupported reports whether err is the decoder declining a stream it
-// does not decode (the format range extensions, for one).
+// IsUnsupported reports whether err means that the stream uses a feature
+// the decoder does not decode, such as the format range extensions.
 func IsUnsupported(err error) bool {
 	var u unsupported
 	return errors.As(err, &u)

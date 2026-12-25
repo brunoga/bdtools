@@ -10,13 +10,13 @@ import (
 	"runtime"
 	"unsafe"
 
-	"github.com/brunoga/bdtools/internal/hevc"
-	"github.com/brunoga/bdtools/internal/mpeg2"
+	"github.com/brunoga/bdtools/hevc"
+	"github.com/brunoga/bdtools/mpeg2"
 	"github.com/brunoga/bdtools/mvc"
 )
 
-// VAAPI decoding of HEVC, MPEG-2 and H.264: the parsers here (internal/hevc,
-// internal/mpeg2, mvc) read the stream and keep the reference pictures and
+// VAAPI decoding of HEVC, MPEG-2 and H.264: the parsers here (hevc,
+// mpeg2, mvc) read the stream and keep the reference pictures and
 // their order; the GPU decodes each picture's slices into a surface (VAAPI
 // has no parser of its own).
 

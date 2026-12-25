@@ -8,14 +8,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/brunoga/bdtools/internal/mpeg2"
+	"github.com/brunoga/bdtools/mpeg2"
 )
 
 // VAAPI decodes MPEG-2 (frame and field pictures, every prediction mode)
 // as the decoder in Go does, frame by frame before deinterlacing: within
 // the inverse transform's tolerance (it is not bit-exact by definition).
 // The streams are made here, and the conformance streams in
-// $BDTOOLS_MPEG2_SAMPLES (see internal/mpeg2) are added.
+// $BDTOOLS_MPEG2_SAMPLES (see mpeg2) are added.
 func TestVAAPIMPEG2(t *testing.T) {
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
 		t.Skip("no ffmpeg")

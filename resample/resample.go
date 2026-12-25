@@ -1,22 +1,30 @@
-// Package resample changes audio's sampling rate, between any two whole
-// rates, with a polyphase filter.
+// Package resample changes the sampling rate of audio, from any whole
+// rate to any other, with a polyphase filter.
 //
-// The rates' ratio, reduced, is L/M: the signal is in effect raised to
-// L times its rate, filtered, and every M-th sample kept. The filter is a
-// windowed sinc (a Kaiser window), so it is flat to 90% of the lower
-// rate's Nyquist frequency and keeps at least 100 dB under what lies past
-// it. Only the samples kept are computed, each from N input samples by
-// one of the filter's L phases.
+// The idea is this. When the ratio of the two rates is reduced to L/M,
+// the signal is raised to L times its rate, filtered, and then every M-th
+// sample is kept. Only the samples that are kept are computed, so each
+// output sample comes from one of the filter's L phases.
+//
+// The filter is a sinc with a Kaiser window. It is flat up to 90% of the
+// lower rate's Nyquist frequency, and it removes what lies above that
+// Nyquist frequency by at least 100 dB.
 package resample
 
-import "math"
+import (
+	"errors"
+	"math"
+)
 
 const (
+	maxTerm     = 1 << 14
 	passband    = 0.90  // of the lower Nyquist frequency, flat to here
 	attenuation = 100.0 // dB, from the lower Nyquist frequency up
 )
 
-// Resampler changes one channel's rate, in a stream of blocks.
+// Resampler changes the rate of one channel. It takes the audio in
+// blocks of any size, so you can feed it a stream as it arrives. Use one
+// Resampler for each channel.
 type Resampler struct {
 	l, m   int
 	taps   int         // per phase
@@ -28,12 +36,22 @@ type Resampler struct {
 	delay  int         // output samples the output lags the input
 }
 
-// New makes a resampler from one rate to another, in Hz.
-func New(from, to int) *Resampler {
+// New makes a resampler from the rate from to the rate to, both in Hz.
+// It fails if a rate is not positive, or if the reduced ratio of the
+// two rates has a term above 16384, because the filter would then be too
+// large. Common rates are far below that limit. 44100 to 48000, for
+// example, reduces to 160/147.
+func New(from, to int) (*Resampler, error) {
+	if from <= 0 || to <= 0 {
+		return nil, errors.New("resample: a rate that is not positive")
+	}
 	g := gcd(from, to)
 	r := &Resampler{l: to / g, m: from / g}
+	if r.l > maxTerm || r.m > maxTerm {
+		return nil, errors.New("resample: the two rates have no small common ratio")
+	}
 	if r.l == 1 && r.m == 1 {
-		return r
+		return r, nil
 	}
 	// The prototype filter at L times the input rate: its cutoff halfway
 	// through the transition band, which runs from the passband edge to
@@ -79,13 +97,17 @@ func New(from, to int) *Resampler {
 	// of it to come before.
 	r.buf = make([]float64, r.taps-1)
 	r.base = -int64(r.taps - 1)
-	return r
+	return r, nil
 }
 
-// Delay is how many output samples the output lags the input by.
+// Delay gives how many output samples the output lags behind the input.
+// Drop that many samples from the start of the output to line it up with
+// the input.
 func (r *Resampler) Delay() int { return r.delay }
 
-// Process takes input samples and gives the output samples they complete.
+// Process takes the next block of input samples and gives the output
+// samples that the block completes. The result can be empty, because the
+// filter holds samples back.
 func (r *Resampler) Process(in []float64) []float64 {
 	if r.phases == nil {
 		return append([]float64(nil), in...)
@@ -122,8 +144,9 @@ func (r *Resampler) sample(n int64, ph []float64) float64 {
 	return y
 }
 
-// Flush gives the output still held back by the filter: what follows the
-// last input, which is taken to be followed by silence.
+// Flush gives the output that the filter still holds back after the last
+// input. It treats the input as followed by silence. Call it once, at the
+// end of the stream.
 func (r *Resampler) Flush() []float64 {
 	if r.phases == nil {
 		return nil

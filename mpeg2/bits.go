@@ -1,6 +1,11 @@
-// Package mpeg2 decodes MPEG-2 video (ISO/IEC 13818-2, Main Profile: 4:2:0,
-// frame and field pictures, every prediction mode) in Go: a fallback where
-// no GPU decodes a Blu-ray's or DVD's MPEG-2.
+// Package mpeg2 decodes MPEG-2 video, as ISO/IEC 13818-2 defines it. It
+// decodes the Main Profile, which is what Blu-ray discs and DVDs use. That
+// means 4:2:0 pictures, frame and field pictures, and every prediction
+// mode.
+//
+// The decoder can also hand each picture to a hardware decoder through an
+// Accel. The decoder then parses the stream and the hardware decodes the
+// pictures. bdtools uses this for VAAPI, which has no parser of its own.
 package mpeg2
 
 import "errors"

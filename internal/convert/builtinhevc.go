@@ -5,7 +5,7 @@ import (
 	"io"
 
 	"github.com/brunoga/bdtools/internal/gpu"
-	"github.com/brunoga/bdtools/internal/hevc"
+	"github.com/brunoga/bdtools/hevc"
 )
 
 // builtinCRFOffset turns --crf into the HEVC encoder's QP: at QP 19 it

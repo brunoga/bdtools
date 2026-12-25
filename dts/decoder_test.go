@@ -37,11 +37,11 @@ func TestBitExactWithFFmpeg(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		name, layout string
-		order        []int // ffmpeg's channels as our speakers
+		order        []Speaker // ffmpeg's channels as our speakers
 	}{
-		{"mono", "mono", []int{SpeakerC}},
-		{"stereo", "stereo", []int{SpeakerL, SpeakerR}},
-		{"5.1", "5.1(side)", []int{SpeakerL, SpeakerR, SpeakerC, SpeakerLFE, SpeakerLs, SpeakerRs}},
+		{"mono", "mono", []Speaker{SpeakerC}},
+		{"stereo", "stereo", []Speaker{SpeakerL, SpeakerR}},
+		{"5.1", "5.1(side)", []Speaker{SpeakerL, SpeakerR, SpeakerC, SpeakerLFE, SpeakerLs, SpeakerRs}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "x.dts")
@@ -105,7 +105,7 @@ func TestFileBitExact(t *testing.T) {
 		t.Fatal(err)
 	}
 	var d Decoder
-	order := []int{SpeakerL, SpeakerR, SpeakerC, SpeakerLFE, SpeakerLs, SpeakerRs}
+	order := []Speaker{SpeakerL, SpeakerR, SpeakerC, SpeakerLFE, SpeakerLs, SpeakerRs}
 	nch := len(order)
 	i, frames := 0, 0
 	for len(b) > 0 {

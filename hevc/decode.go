@@ -5,9 +5,14 @@ import (
 	"sync/atomic"
 )
 
-// Picture is a decoded picture in output order: 4:2:0 planes of samples
-// (uint16 whatever the bit depth), its conformance window applied by
-// Width, Height and the planes' offsets.
+// Picture is a decoded picture. It holds 4:2:0 planes with one uint16
+// for each sample, whatever the bit depth. The conformance window is
+// already applied. Width and Height are the window's size, and the planes
+// start at its top left corner. The planes can be larger than the window,
+// so use StrideY and StrideC to step from one row to the next.
+//
+// The planes are valid only until the callback that receives the Picture
+// returns, so copy them if you need them later.
 type Picture struct {
 	Width, Height    int
 	BitDepth         int
@@ -66,8 +71,9 @@ type picture struct {
 	prog     progress
 }
 
-// Decoder decodes an H.265/HEVC elementary stream, access unit by access
-// unit (or any run of whole NAL units).
+// Decoder decodes an H.265/HEVC elementary stream in Annex B format, where
+// each NAL unit starts with a start code. A Decoder must be used from one
+// goroutine, but it spreads its own work over several goroutines.
 type Decoder struct {
 	spss [16]*sps
 	ppss [64]*pps
@@ -110,16 +116,17 @@ type Decoder struct {
 	acc   accelState
 }
 
-// New makes a decoder.
+// New makes a Decoder that uses as many goroutines as there are CPUs.
 func New() *Decoder {
 	d := &Decoder{first: true}
 	d.SetThreads(runtime.GOMAXPROCS(0))
 	return d
 }
 
-// SetThreads sets how many goroutines decode: the slices of a picture,
-// and pictures at once (half as many, up to 8; each holds a picture and
-// some state). Not while decoding.
+// SetThreads sets how many goroutines decode the rows of a picture. The
+// decoder also decodes several pictures at once, half as many as n and at
+// most 8. Each of those holds a picture in memory. Call SetThreads before
+// you start decoding.
 func (d *Decoder) SetThreads(n int) {
 	d.threads = max(n, 1)
 	nf := min(8, max(1, n/2))
@@ -129,9 +136,10 @@ func (d *Decoder) SetThreads(n int) {
 	}
 }
 
-// SetLayers sets how many layers are decoded: 1, the base layer (the
-// default; the others are skipped), or 2, MV-HEVC's two views, whose
-// pictures come out with their Layer. Before decoding.
+// SetLayers sets how many layers the decoder decodes. With 1, which is
+// the default, it decodes only the base layer and skips the others. With
+// 2, it decodes both views of MV-HEVC, and each Picture's Layer says
+// which view it is. Call SetLayers before you start decoding.
 func (d *Decoder) SetLayers(n int) {
 	if n < 2 || d.accel != nil {
 		d.ext = nil
@@ -142,7 +150,7 @@ func (d *Decoder) SetLayers(n int) {
 	d.ext = e
 }
 
-// Errors is how many slices could not be decoded.
+// Errors gives how many slices could not be decoded.
 func (d *Decoder) Errors() int {
 	n := d.errors + int(d.asyncErrors.Load())
 	if d.ext != nil {
@@ -151,8 +159,11 @@ func (d *Decoder) Errors() int {
 	return n
 }
 
-// Decode decodes the NAL units of an access unit given at pts, giving out
-// the pictures that are due, in output order.
+// Decode decodes the NAL units in au. au is usually one access unit, but
+// it can be any run of whole NAL units. pts is the presentation time that
+// the pictures in au carry. Decode calls out for each picture that is due
+// for output, in output order. If out returns an error, Decode stops and
+// returns it.
 func (d *Decoder) Decode(au []byte, pts int64, out func(*Picture) error) error {
 	d.out = out
 	d.pts = pts
@@ -172,7 +183,8 @@ func (d *Decoder) Decode(au []byte, pts int64, out func(*Picture) error) error {
 	return d.deliver(false)
 }
 
-// Flush finishes the last picture and gives out every picture still due.
+// Flush finishes the last picture and calls out for every picture that
+// the decoder still holds. Call it at the end of the stream.
 func (d *Decoder) Flush(out func(*Picture) error) error {
 	d.out = out
 	if err := d.finishPicture(); err != nil {
