@@ -25,7 +25,7 @@ func iqaRound(a float32) int {
 	return int(a)
 }
 
-// SSIM is the SSIM index of a distorted picture against its reference.
+// SSIM gives the SSIM index of a distorted picture against its reference.
 func SSIM(ref, dis Frame) float64 {
 	w, h := ref.W, ref.H
 	div := float32(int(1) << max(ref.BPC-8, 0))

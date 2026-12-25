@@ -2,7 +2,7 @@
 // SVT-AV1 (through ffmpeg's libsvtav1): each clip coded at a few
 // quantizers by each configuration, decoded by libdav1d (ffmpeg), its
 // size, speed and quality (PSNR of each plane, SSIM, VMAF, by
-// internal/vmaf) recorded, and the configurations compared by their
+// package vmaf) recorded, and the configurations compared by their
 // BD-rates against an anchor's, per metric, with their speeds.
 //
 //	av1bench -clips DIR -res DIR -run ours:0,svt:4,svt:8 -anchor svt:4
@@ -34,7 +34,7 @@ import (
 	"time"
 
 	"github.com/brunoga/bdtools/internal/av1"
-	"github.com/brunoga/bdtools/internal/vmaf"
+	"github.com/brunoga/bdtools/vmaf"
 )
 
 // point is one clip coded at one quantizer.

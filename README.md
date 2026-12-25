@@ -143,27 +143,29 @@ promptly or copy them. A `Decoder` must be used from one goroutine.
 Internally, the decoding work is spread over `Options.Threads` worker
 goroutines.
 
-## The other codecs as libraries
+## The other packages as libraries
 
-The other codecs that bdtools uses are public packages too, so you can use
-them in your own Go programs. Each package's documentation has an example.
-These are the packages that are public so far:
+The other codecs that bdtools uses are public packages too, and so are its
+containers, subtitles and video metadata. You can use them in your own Go
+programs, as you can use `mvc`, `m2ts` and `probe`. Each package's
+documentation has an example. These are the packages:
 
 | Package | What it does |
 |---|---|
 | [`aac`](aac) | encodes and decodes AAC-LC audio, from mono to 5.1 for the encoder and any layout for the decoder |
 | [`ac3`](ac3) | encodes 48 kHz PCM as AC-3, from mono to 5.1 |
+| [`av1`](av1) | encodes AV1 video, Main profile at 8 and 10 bits |
 | [`dovi`](dovi) | reads and rewrites Dolby Vision RPUs, converts profile 7 to 8.1, and composes the two layers |
 | [`dts`](dts) | decodes the core of DTS and DTS-HD audio, up to 5.1 |
-| [`pgs`](pgs) | reads Blu-ray PGS subtitles and draws the pictures they show |
-| [`resample`](resample) | changes the sampling rate of audio, from any whole rate to any other |
 | [`hdr`](hdr) | reads and writes HDR10 and HDR10+ metadata for HEVC and AV1 |
+| [`hevc`](hevc) | decodes HEVC video, Main and Main 10, and MV-HEVC. Also encodes it |
 | [`mkv`](mkv) | writes Matroska files from video, audio and subtitle tracks, and reads them |
 | [`mp4`](mp4) | writes MP4 and QuickTime files, MV-HEVC with Apple's stereo signalling included, and reads them |
 | [`mpeg2`](mpeg2) | decodes MPEG-2 video, Main Profile |
-| [`av1`](av1) | encodes AV1 video, Main profile at 8 and 10 bits |
-| [`hevc`](hevc) | decodes HEVC video, Main and Main 10, and MV-HEVC. Also encodes it |
+| [`pgs`](pgs) | reads Blu-ray PGS subtitles and draws the pictures they show |
+| [`resample`](resample) | changes the sampling rate of audio, from any whole rate to any other |
 | [`vc1`](vc1) | decodes VC-1 video, Advanced Profile |
+| [`vmaf`](vmaf) | measures VMAF, PSNR and SSIM, with the same results as libvmaf |
 
 These packages follow the version of bdtools. Until bdtools reaches 1.0, a
 minor release can change their API, and the changelog says when one does.

@@ -9,14 +9,14 @@ import (
 	"os"
 
 	"github.com/brunoga/bdtools/internal/gpu"
-	"github.com/brunoga/bdtools/internal/vmaf"
+	"github.com/brunoga/bdtools/vmaf"
 )
 
 // Comparing a conversion with its source (--compare): both decoded here
 // (the decoders a conversion uses, a Dolby Vision film's layers composed),
 // their luma at the deeper of their depths and the output at the source's
 // size if it is not, measured picture by picture as libvmaf measures:
-// PSNR, SSIM and VMAF (internal/vmaf), its 4K model above 1080 lines.
+// PSNR, SSIM and VMAF (package vmaf), its 4K model above 1080 lines.
 
 // CompareResult is a comparison's measures over the pictures compared.
 type CompareResult struct {

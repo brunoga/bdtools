@@ -161,7 +161,7 @@ Much of the conversion was already in bdtools before this plan:
 - A neural network inference path in Go. `internal/ocr`'s CRNN runs on
   AVX2 GEMM kernels.
 - The encoders' motion search, and VMAF, PSNR and SSIM in Go, in
-  `internal/vmaf`.
+  `vmaf`.
 - Native 3D discs to measure against, namely Avatar, Hugo and Life of Pi,
   and the stereo check.
 

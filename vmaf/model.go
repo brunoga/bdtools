@@ -132,8 +132,8 @@ var (
 	modelsErr  error
 )
 
-// ModelFor is the model for pictures h lines high: the 4K one above 1080
-// lines, else the 1080p one.
+// ModelFor gives the model for pictures h lines high. That is the 4K model
+// above 1080 lines, and the 1080p model otherwise.
 func ModelFor(h int) (*Model, error) {
 	modelsOnce.Do(func() {
 		for name, b := range map[string][]byte{"vmaf_v0.6.1": model1080, "vmaf_4k_v0.6.1": model4K} {
@@ -154,7 +154,8 @@ func ModelFor(h int) (*Model, error) {
 	return models["vmaf_v0.6.1"], nil
 }
 
-// Predict is the score of a picture's features, by name.
+// Predict gives the score of a picture from its features, which are keyed by
+// name.
 func (m *Model) Predict(features map[string]float64) float64 {
 	x := make([]float64, len(m.features))
 	for i, name := range m.features {
