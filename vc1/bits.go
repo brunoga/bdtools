@@ -1,7 +1,7 @@
-// Package vc1 decodes SMPTE 421M (VC-1) Advanced Profile video in Go:
-// progressive, interlaced frame and interlaced field pictures, 4:2:0 8-bit,
-// as Blu-ray and HD DVD carry it. It is a fallback where no GPU decodes a
-// disc's VC-1.
+// Package vc1 decodes VC-1 video, as SMPTE 421M defines it. It decodes
+// the Advanced Profile, which is what Blu-ray discs and HD DVDs use. That
+// means progressive pictures, interlaced frame pictures and interlaced
+// field pictures, all 8-bit 4:2:0.
 package vc1
 
 import "errors"

@@ -11,28 +11,6 @@ import (
 	"testing"
 )
 
-// accessUnits splits an elementary stream at its frame start codes, each
-// frame with the headers before it.
-func accessUnits(b []byte) [][]byte {
-	var out [][]byte
-	start, sawFrame := 0, false
-	for i := 0; i+3 < len(b); i++ {
-		if b[i] != 0 || b[i+1] != 0 || b[i+2] != 1 {
-			continue
-		}
-		c := b[i+3]
-		if (c == scFrame || c == scSequence || c == scEntryPoint) && sawFrame {
-			out = append(out, b[start:i])
-			start, sawFrame = i, false
-		}
-		if c == scFrame {
-			sawFrame = true
-		}
-		i += 2
-	}
-	return append(out, b[start:])
-}
-
 // compare decodes path and checks every picture against ffmpeg's decode,
 // as both go.
 func compare(t *testing.T, path string) {
@@ -93,7 +71,7 @@ func compare(t *testing.T, path string) {
 		}
 		return nil
 	}
-	for i, au := range accessUnits(b) {
+	for i, au := range SplitFrames(b) {
 		if err := d.Decode(au, int64(i), out); err != nil {
 			t.Fatalf("access unit %d: %v", i, err)
 		}
