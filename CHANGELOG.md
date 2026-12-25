@@ -5,6 +5,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-25
+
 ### Added
 
 - The AC-3 encoder is a public package, `github.com/brunoga/bdtools/ac3`,
@@ -1776,7 +1778,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   keeps them, which put the sound ahead of the picture on discs whose audio
   starts early (1.16 s on The Wild Robot).
 
-[Unreleased]: https://github.com/brunoga/bdtools/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/brunoga/bdtools/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/brunoga/bdtools/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/brunoga/bdtools/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/brunoga/bdtools/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/brunoga/bdtools/compare/v0.20.0...v0.21.0
