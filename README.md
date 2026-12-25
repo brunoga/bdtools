@@ -156,6 +156,7 @@ These are the packages that are public so far:
 | [`dts`](dts) | decodes the core of DTS and DTS-HD audio, up to 5.1 |
 | [`resample`](resample) | changes the sampling rate of audio, from any whole rate to any other |
 | [`mpeg2`](mpeg2) | decodes MPEG-2 video, Main Profile |
+| [`av1`](av1) | encodes AV1 video, Main profile at 8 and 10 bits |
 | [`hevc`](hevc) | decodes HEVC video, Main and Main 10, and MV-HEVC. Also encodes it |
 | [`vc1`](vc1) | decodes VC-1 video, Advanced Profile |
 
