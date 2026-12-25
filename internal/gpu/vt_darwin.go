@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"sync"
 	"sync/atomic"
 	"unsafe"
@@ -182,6 +183,7 @@ func loadVTLibs() (*vtAPI, error) {
 		{"VideoToolbox", "kVTCompressionPropertyKey_MaxKeyFrameInterval"},
 		{"VideoToolbox", "kVTCompressionPropertyKey_ExpectedFrameRate"},
 		{"VideoToolbox", "kVTCompressionPropertyKey_Quality"},
+		{"VideoToolbox", "kVTCompressionPropertyKey_AverageBitRate"},
 		{"VideoToolbox", "kVTProfileLevel_H264_High_AutoLevel"},
 		{"VideoToolbox", "kVTProfileLevel_HEVC_Main_AutoLevel"},
 		{"VideoToolbox", "kVTProfileLevel_HEVC_Main10_AutoLevel"},
@@ -211,6 +213,28 @@ func (a *vtAPI) number32(v int32) uintptr {
 
 func (a *vtAPI) float(v float64) uintptr {
 	return a.numberCreate(0, cfNumberFloat64, unsafe.Pointer(&v))
+}
+
+// rateControl sets a constant quality from cfg.QP, or an average bit rate
+// when cfg.BitRate asks for one. The encoders of Intel Macs refuse a
+// constant quality, so a refusal falls back to an average bit rate too,
+// picked by VTBitRate when cfg.BitRate is 0.
+func (a *vtAPI) rateControl(session uintptr, cfg Config) error {
+	if cfg.BitRate <= 0 {
+		q := a.float(VTQuality(cfg.QP))
+		st := a.setProperty(session, a.keys["kVTCompressionPropertyKey_Quality"], q)
+		a.release(q)
+		if st == 0 {
+			return nil
+		}
+		cfg.BitRate = VTBitRate(cfg)
+	}
+	br := a.number32(int32(min(cfg.BitRate, math.MaxInt32))) //nolint:gosec // capped
+	defer a.release(br)
+	if st := a.setProperty(session, a.keys["kVTCompressionPropertyKey_AverageBitRate"], br); st != 0 {
+		return fmt.Errorf("videotoolbox: setting an average bit rate of %d: %d", cfg.BitRate, st)
+	}
+	return nil
 }
 
 func (a *vtAPI) dict() uintptr { return a.dictCreate(0, 0, a.keyCB, a.valueCB) }
@@ -286,11 +310,9 @@ func openVideoToolbox(cfg Config, w io.Writer) (Encoder, error) {
 
 	gop := a.number32(int32(cfg.GOP)) //nolint:gosec // small
 	rate := a.float(float64(cfg.FPSNum) / float64(cfg.FPSDen))
-	quality := a.float(VTQuality(cfg.QP))
 	defer func() {
 		a.release(gop)
 		a.release(rate)
-		a.release(quality)
 	}()
 	for _, p := range []struct {
 		key   string
@@ -301,12 +323,15 @@ func openVideoToolbox(cfg Config, w io.Writer) (Encoder, error) {
 		{"kVTCompressionPropertyKey_AllowFrameReordering", a.cfTrue},
 		{"kVTCompressionPropertyKey_MaxKeyFrameInterval", gop},
 		{"kVTCompressionPropertyKey_ExpectedFrameRate", rate},
-		{"kVTCompressionPropertyKey_Quality", quality},
 	} {
 		if st := a.setProperty(session, a.keys[p.key], p.value); st != 0 {
 			_ = e.Close()
 			return nil, fmt.Errorf("videotoolbox: setting %s: %d", p.key, st)
 		}
+	}
+	if err := a.rateControl(session, cfg); err != nil {
+		_ = e.Close()
+		return nil, err
 	}
 	// The colour signalling, where VideoToolbox has a name for it.
 	if c := cfg.Color; c != nil {

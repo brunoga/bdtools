@@ -21,6 +21,11 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   writes a silent frame instead of returning an error. That has not been
   seen to happen, but an error there would stop a whole export, and a
   silent frame fits every bit rate the encoder allows.
+- VideoToolbox encodes on Intel Macs. Their hardware encoders refuse a
+  constant quality, and bdtools stopped with an error there. It now falls
+  back to an average bit rate, picked from the quantiser and the picture
+  size. A new `BitRate` setting in the encoder's configuration asks for an
+  average bit rate on every Mac.
 
 ## [0.24.0] - 2026-12-25
 
