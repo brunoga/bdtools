@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 )
 
 // Codec is the output codec.
@@ -62,6 +63,12 @@ type Config struct {
 	// picture's bitstream written before the next is taken (NVENC; the
 	// other encoders keep their own pace).
 	LowLatency bool
+	// BitRate, when set, has VideoToolbox encode at this average bit rate,
+	// in bits per second, instead of at a constant quality. VideoToolbox
+	// also falls back to an average bit rate when its encoder refuses a
+	// constant quality, as the encoders of Intel Macs do. There, 0 picks
+	// a rate from QP with VTBitRate. Other encoders ignore BitRate.
+	BitRate int
 }
 
 // Picture is the frame an encoder wants filled: a full-resolution luma
@@ -153,6 +160,25 @@ func Open(k Kind, cfg Config, w io.Writer) (Encoder, error) {
 // VTQuality maps a constant quantiser, lower is better, onto VideoToolbox's
 // quality, 0 to 1 with higher better: QP 0 is 1, QP 51 is 0.
 func VTQuality(qp int) float64 { return max(0, min(1, 1-float64(qp)/51)) }
+
+// VTBitRate picks an average bit rate, in bits per second, for a
+// VideoToolbox encoder that has no constant quality. It is a rule of
+// thumb, not a measurement. It starts from 0.1 bits per pixel for H.264
+// at QP 23, and 0.06 for HEVC, and halves the rate for every 6 that QP
+// goes up, as the quantiser's step size doubles. It keeps the rate
+// between 100 kbit/s and 200 Mbit/s.
+func VTBitRate(cfg Config) int {
+	bpp := 0.1
+	if cfg.Codec == HEVC {
+		bpp = 0.06
+	}
+	fps := 30.0
+	if cfg.FPSNum > 0 && cfg.FPSDen > 0 {
+		fps = float64(cfg.FPSNum) / float64(cfg.FPSDen)
+	}
+	r := bpp * math.Exp2(float64(23-cfg.QP)/6) * float64(cfg.Width*cfg.Height) * fps
+	return int(max(100e3, min(200e6, r)))
+}
 
 // AV1QIndex maps a quantiser on the H.264/HEVC 0-51 scale to an AV1
 // quantizer index (1-255), so that a value means about the same picture
