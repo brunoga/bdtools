@@ -10,7 +10,7 @@ import (
 	"os"
 
 	"github.com/brunoga/bdtools/internal/aac"
-	"github.com/brunoga/bdtools/internal/ac3"
+	"github.com/brunoga/bdtools/ac3"
 	"github.com/brunoga/bdtools/internal/dts"
 	"github.com/brunoga/bdtools/internal/mkv"
 	"github.com/brunoga/bdtools/internal/resample"

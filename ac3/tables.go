@@ -1,6 +1,9 @@
-// Package ac3 encodes AC-3 (Dolby Digital, ATSC A/52): PCM in, frames
-// any AC-3 decoder plays out. 48 kHz, mono to 5.1, the bit rates A/52
-// allows; long blocks, no coupling.
+// Package ac3 encodes PCM audio as AC-3, which is also called Dolby
+// Digital and is defined by ATSC A/52. Any AC-3 decoder plays the frames
+// it writes.
+//
+// The encoder takes 48 kHz audio, from mono to 5.1, at any bit rate that
+// A/52 allows. It codes long blocks only, and it does not use coupling.
 package ac3
 
 // The tables of A/52 (the bit allocation's are the decoder's: the encoder

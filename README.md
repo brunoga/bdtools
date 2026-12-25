@@ -143,6 +143,19 @@ promptly or copy them. A `Decoder` must be used from one goroutine.
 Internally, the decoding work is spread over `Options.Threads` worker
 goroutines.
 
+## The other codecs as libraries
+
+The other codecs that bdtools uses are public packages too, so you can use
+them in your own Go programs. Each package's documentation has an example.
+These are the packages that are public so far:
+
+| Package | What it does |
+|---|---|
+| [`ac3`](ac3) | encodes 48 kHz PCM as AC-3, from mono to 5.1 |
+
+These packages follow the version of bdtools. Until bdtools reaches 1.0, a
+minor release can change their API, and the changelog says when one does.
+
 ## mvcdec
 
 ```sh
