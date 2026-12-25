@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/hdr"
+	"github.com/brunoga/bdtools/hdr"
 	"github.com/brunoga/bdtools/mvc"
 )
 

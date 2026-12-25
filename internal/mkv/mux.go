@@ -9,7 +9,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/hdr"
+	"github.com/brunoga/bdtools/hdr"
 )
 
 // TrackType is a Matroska track type.

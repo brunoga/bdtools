@@ -11,7 +11,7 @@ import (
 
 	"github.com/brunoga/bdtools/internal/dovi"
 	"github.com/brunoga/bdtools/internal/gpu"
-	"github.com/brunoga/bdtools/internal/hdr"
+	"github.com/brunoga/bdtools/hdr"
 	"github.com/brunoga/bdtools/internal/mkv"
 	"github.com/brunoga/bdtools/internal/nn"
 	"github.com/brunoga/bdtools/mvc"

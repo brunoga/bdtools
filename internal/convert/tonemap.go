@@ -7,7 +7,7 @@ import (
 
 	"github.com/brunoga/bdtools/internal/dovi"
 	"github.com/brunoga/bdtools/internal/gpu"
-	"github.com/brunoga/bdtools/internal/hdr"
+	"github.com/brunoga/bdtools/hdr"
 )
 
 // Tone mapping (--tonemap): an HDR picture (PQ or HLG, BT.2020) made SDR

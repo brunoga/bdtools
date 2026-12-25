@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/brunoga/bdtools/internal/gpu"
-	"github.com/brunoga/bdtools/internal/hdr"
+	"github.com/brunoga/bdtools/hdr"
 )
 
 // The GPU's scaling and tone mapping give the CPU's pictures: cropped,
