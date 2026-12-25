@@ -422,6 +422,10 @@ func (m *muxer) trak(id int, tr *track) ([]byte, int64, error) {
 			mediaDur = last - first + lead + int64(m.o.FPSDen)
 		}
 	}
+	if !tr.video() && !tr.text() && tr.t.Priming > 0 {
+		// The edit starts after the encoder's priming, so players drop it.
+		lead = min(int64(tr.t.Priming), mediaDur)
+	}
 	shownDur := mediaDur - lead
 	durMovie := int64(math.Round(float64(shownDur) / float64(ts) * movieTimescale))
 	var edits []byte

@@ -5,6 +5,16 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `mkv.Track` has a new field, `Priming`, for the samples that an audio
+  encoder puts at the start of a track and that players must drop. The MP4
+  muxer writes it in the track's edit list, where Apple's players look for
+  it. Without it, they guess a delay of their own, and the sound plays
+  early. A program that muxes the output of package `aac` sets it to
+  `aac.Delay`. bdtools itself drops the delay from its input instead, so
+  its files do not change.
+
 ### Fixed
 
 - When no noise level makes a frame fit the bit rate, the AAC encoder now
