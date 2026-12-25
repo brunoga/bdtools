@@ -1,15 +1,18 @@
-// Package aac encodes and decodes AAC-LC (ISO/IEC 14496-3).
+// Package aac encodes and decodes AAC-LC audio, as ISO/IEC 14496-3
+// defines it.
 //
-// The encoder takes PCM and gives ADTS frames, mono to 5.1 at 44.1 or
-// 48 kHz. It uses long blocks, a sine window, mid/side stereo, and a rate
-// loop with a bit reservoir over band thresholds that follow the signal's
-// energy.
+// The encoder takes PCM and writes ADTS frames, from mono to 5.1, at 44.1
+// or 48 kHz. It uses long blocks, a sine window and mid/side stereo. Its
+// rate control keeps a bit reservoir, and it shapes the noise to masking
+// thresholds that follow the signal's energy in each band.
 //
-// The decoder (decode.go) takes ADTS frames, or raw frames with their
-// AudioSpecificConfig, and gives PCM. It decodes the whole of AAC-LC at
-// any rate and channel configuration, a program config element's
-// included. HE-AAC's SBR and parametric stereo are not decoded, so an
-// HE-AAC stream gives its AAC-LC core.
+// The decoder takes ADTS frames, or raw frames with their
+// AudioSpecificConfig, and gives PCM. It decodes all of AAC-LC, at any
+// sampling rate and with any channel layout, including layouts that a
+// program config element describes. It does not decode the SBR and
+// parametric stereo layers of HE-AAC. So for an HE-AAC stream it gives
+// the AAC-LC core, which has half the sampling rate and lacks the high
+// frequencies.
 package aac
 
 import (
@@ -18,13 +21,16 @@ import (
 	"math"
 )
 
-// FrameSamples is a frame's samples per channel.
+// FrameSamples is the number of samples of each channel in a frame.
 const FrameSamples = 1024
 
-// Delay is how many samples the decoded audio lags the input.
+// Delay is how many samples the encoder's output lags behind its input,
+// once it is decoded. Drop that many samples from the start of the
+// decoded audio to line it up with the input.
 const Delay = 1024
 
-// Encoder codes PCM as AAC-LC.
+// Encoder codes PCM as AAC-LC. An Encoder must be used from one
+// goroutine.
 type Encoder struct {
 	rate, rateIndex int
 	channels        int
@@ -58,9 +64,19 @@ const (
 	idEND = 7
 )
 
-// NewEncoder makes an encoder for channels at rate (44100 or 48000) and
-// kbps kb/s. Channels go in AAC's order: C (mono), L R (stereo), C L R,
-// C L R S, C L R Ls Rs, C L R Ls Rs LFE (lfe set, 6 channels).
+// NewEncoder makes an Encoder for the given number of channels, at rate,
+// which is 44100 or 48000, and at kbps kilobits per second. Set lfe for
+// 5.1, which has 6 channels.
+//
+// EncodeFrame takes the channels in AAC's order, which depends on how
+// many there are:
+//
+//   - 1: C
+//   - 2: L R
+//   - 3: C L R
+//   - 4: C L R S
+//   - 5: C L R Ls Rs
+//   - 6: C L R Ls Rs LFE
 func NewEncoder(channels int, lfe bool, rate, kbps int) (*Encoder, error) {
 	e := &Encoder{rate: rate, channels: channels, lfe: lfe, kbps: kbps}
 	switch rate {
@@ -125,7 +141,8 @@ func NewEncoder(channels int, lfe bool, rate, kbps int) (*Encoder, error) {
 	return e, nil
 }
 
-// Config is the stream's AudioSpecificConfig.
+// Config gives the stream's AudioSpecificConfig. MP4 and Matroska files
+// store it with the track, for frames without their ADTS header.
 func (e *Encoder) Config() []byte {
 	cfg := e.channels
 	if e.channels == 6 {
@@ -146,8 +163,8 @@ type spectrum struct {
 	mask  [49]float64 // the noise each band masks
 }
 
-// EncodeFrame codes FrameSamples samples per channel (in [-1, 1]) as one
-// ADTS frame.
+// EncodeFrame codes FrameSamples samples of each channel as one ADTS
+// frame. The samples are in the range from -1 to 1.
 func (e *Encoder) EncodeFrame(pcm [][]float64) ([]byte, error) {
 	if len(pcm) != e.channels {
 		return nil, errors.New("aac: wrong channel count")

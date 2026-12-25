@@ -21,6 +21,9 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   stream into the access units that `Decode` takes.
 - The HEVC decoder and encoder are a public package,
   `github.com/brunoga/bdtools/hevc`. It was `internal/hevc`.
+- The AAC encoder and decoder are a public package,
+  `github.com/brunoga/bdtools/aac`. It was `internal/aac`. The decoder's `SBR`
+  field is now a method, `SBR()`, so callers cannot change it.
 
 ### Fixed
 

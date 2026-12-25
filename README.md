@@ -151,6 +151,7 @@ These are the packages that are public so far:
 
 | Package | What it does |
 |---|---|
+| [`aac`](aac) | encodes and decodes AAC-LC audio, from mono to 5.1 for the encoder and any layout for the decoder |
 | [`ac3`](ac3) | encodes 48 kHz PCM as AC-3, from mono to 5.1 |
 | [`dts`](dts) | decodes the core of DTS and DTS-HD audio, up to 5.1 |
 | [`resample`](resample) | changes the sampling rate of audio, from any whole rate to any other |
