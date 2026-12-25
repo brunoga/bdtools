@@ -154,6 +154,7 @@ These are the packages that are public so far:
 | [`aac`](aac) | encodes and decodes AAC-LC audio, from mono to 5.1 for the encoder and any layout for the decoder |
 | [`ac3`](ac3) | encodes 48 kHz PCM as AC-3, from mono to 5.1 |
 | [`dts`](dts) | decodes the core of DTS and DTS-HD audio, up to 5.1 |
+| [`pgs`](pgs) | reads Blu-ray PGS subtitles and draws the pictures they show |
 | [`resample`](resample) | changes the sampling rate of audio, from any whole rate to any other |
 | [`hdr`](hdr) | reads and writes HDR10 and HDR10+ metadata for HEVC and AV1 |
 | [`mkv`](mkv) | writes Matroska files from video, audio and subtitle tracks, and reads them |

@@ -1,5 +1,11 @@
-// Package pgs reads Blu-ray subtitles (Presentation Graphic Streams):
-// their display sets made into the pictures they show, and when.
+// Package pgs reads Blu-ray subtitles, which are Presentation Graphic
+// Streams. It turns their display sets into the pictures they show, and says
+// when each one shows.
+//
+// A stream is a series of segments. A display set is the segments from a
+// presentation composition to its end segment. ReadSup reads the segments
+// from a .sup file, a Decoder follows them, and at the end of each display
+// set it gives a Composition. Draw turns a Composition into a picture.
 package pgs
 
 import (
@@ -9,7 +15,7 @@ import (
 	"io"
 )
 
-// Segment types.
+// The segment types.
 const (
 	SegPDS = 0x14 // palette definition
 	SegODS = 0x15 // object definition
@@ -18,17 +24,19 @@ const (
 	SegEND = 0x80
 )
 
-// Palette is a palette's entries: Y, Cr, Cb, alpha.
+// Palette holds the entries of a palette. Each entry is Y, Cr, Cb and alpha,
+// in that order.
 type Palette [256][4]byte
 
-// Object is a picture object, its pixels palette indices.
+// Object is a picture object. Each of its pixels is an index into a palette.
 type Object struct {
 	W, H int
 	Pix  []byte
 }
 
-// Placed is an object as a composition shows it: where on the plane, and
-// the part of it shown.
+// Placed is an object as a composition shows it. X and Y are where it goes
+// on the graphics plane. CX, CY, CW and CH are the part of the object that
+// is shown, which is all of it when the object is not cropped.
 type Placed struct {
 	Obj      *Object
 	X, Y     int
@@ -39,8 +47,8 @@ type Placed struct {
 	Forced   bool
 }
 
-// Composition is what a display set shows from its time on: nothing (it
-// clears the screen) or objects in a palette.
+// Composition is what a display set shows from its time on. It is either
+// nothing, which clears the screen, or objects drawn with a palette.
 type Composition struct {
 	PTS     int64 // 90 kHz
 	W, H    int   // the plane's size
@@ -51,8 +59,9 @@ type Composition struct {
 // Empty reports whether the composition shows nothing.
 func (c *Composition) Empty() bool { return len(c.Objects) == 0 || c.Palette == nil }
 
-// Forced reports whether everything it shows is forced (shown with the
-// subtitles off: foreign dialogue, signs).
+// Forced reports whether everything that the composition shows is forced. A
+// player shows forced subtitles even when subtitles are off. They are used
+// for dialogue in another language, and for signs.
 func (c *Composition) Forced() bool {
 	for _, p := range c.Objects {
 		if !p.Forced {
@@ -62,7 +71,9 @@ func (c *Composition) Forced() bool {
 	return len(c.Objects) > 0
 }
 
-// Decoder follows a stream's display sets.
+// Decoder follows a stream's display sets. It keeps the palettes and objects
+// that earlier display sets defined, because later display sets can use
+// them.
 type Decoder struct {
 	palettes map[byte]*Palette
 	objects  map[uint16]*Object
@@ -76,13 +87,14 @@ type partialObject struct {
 	rle  []byte
 }
 
-// NewDecoder starts following a stream.
+// NewDecoder makes a Decoder for a new stream.
 func NewDecoder() *Decoder {
 	return &Decoder{palettes: map[byte]*Palette{}, objects: map[uint16]*Object{}, partial: map[uint16]*partialObject{}}
 }
 
-// Segment takes a segment (its type, length and payload) at its PTS; at a
-// display set's end it gives the set's composition.
+// Segment takes one segment, with its type, length and payload, and its PTS.
+// At the end of a display set, it returns the set's composition and true.
+// Otherwise, it returns nil and false.
 func (d *Decoder) Segment(pts int64, seg []byte) (*Composition, bool) {
 	if len(seg) < 3 {
 		return nil, false
@@ -177,15 +189,16 @@ func (d *Decoder) endSet() (*Composition, bool) {
 	return c, true
 }
 
-// Picture is a composition drawn: its pixels' luma and alpha over the
-// part of the plane it covers.
+// Picture is a composition drawn. Luma and A hold the luma and alpha of each
+// pixel, over the part of the graphics plane that the picture covers. X and
+// Y give that part's top left corner, and W and H give its size.
 type Picture struct {
 	X, Y, W, H int
 	Luma, A    []byte
 }
 
-// Draw draws a composition's objects into the smallest picture holding
-// them.
+// Draw draws a composition's objects into the smallest picture that holds
+// them all.
 func (c *Composition) Draw() *Picture {
 	if c.Empty() {
 		return nil
@@ -216,8 +229,10 @@ func (c *Composition) Draw() *Picture {
 	return pic
 }
 
-// ReadSup reads a .sup file (each segment behind "PG", its PTS and DTS),
-// calling fn with each segment.
+// ReadSup reads a .sup file and calls fn with each segment and its PTS, on
+// the 90 kHz clock. In a .sup file, each segment follows "PG" and its PTS
+// and DTS. ReadSup stops at the end of the file, or at the first error that
+// fn returns.
 func ReadSup(r io.Reader, fn func(pts int64, seg []byte) error) error {
 	br := bufio.NewReader(r)
 	var hdr [13]byte
@@ -244,7 +259,8 @@ func ReadSup(r io.Reader, fn func(pts int64, seg []byte) error) error {
 	}
 }
 
-// DecodeRLE expands PGS run-length data to w*h palette indices.
+// DecodeRLE expands the run-length data of an object into w*h palette
+// indices.
 func DecodeRLE(b []byte, w, h int) ([]byte, error) {
 	out := make([]byte, 0, w*h)
 	row := 0

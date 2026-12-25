@@ -12,7 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/brunoga/bdtools/internal/ocr"
-	"github.com/brunoga/bdtools/internal/pgs"
+	"github.com/brunoga/bdtools/pgs"
 )
 
 // Measuring on discs' subtitles: a film's PGS track (name.sup) beside its

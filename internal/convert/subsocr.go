@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/brunoga/bdtools/internal/ocr"
-	"github.com/brunoga/bdtools/internal/pgs"
+	"github.com/brunoga/bdtools/pgs"
 )
 
 // Subtitles read (--subs-ocr): each PGS track's pictures read as text
