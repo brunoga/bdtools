@@ -5,6 +5,13 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- When no noise level makes a frame fit the bit rate, the AAC encoder now
+  writes a silent frame instead of returning an error. That has not been
+  seen to happen, but an error there would stop a whole export, and a
+  silent frame fits every bit rate the encoder allows.
+
 ## [0.24.0] - 2026-12-25
 
 ### Added

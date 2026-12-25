@@ -68,3 +68,49 @@ func TestFrameLimitLowRate(t *testing.T) {
 		}
 	}
 }
+
+// TestSilentFrame checks the last resort of the rate loop. The frame
+// with every coefficient cleared must fit the smallest budget there is,
+// at every channel count, and decode to silence.
+func TestSilentFrame(t *testing.T) {
+	for _, chans := range []int{1, 2, 6} {
+		e, err := NewEncoder(chans, chans == 6, 48000, 16)
+		if err != nil {
+			t.Fatal(err)
+		}
+		specs := make([]*spectrum, chans)
+		for ch := range specs {
+			specs[ch] = &spectrum{}
+			for k := range specs[ch].coef {
+				specs[ch].coef[k] = 30000 * float64(k%7-3)
+				specs[ch].c34[k] = 1
+			}
+		}
+		ms := make([][49]bool, len(e.elements))
+		frame := e.silentFrame(specs, ms)
+		avg := e.kbps * 1000 * FrameSamples / e.rate
+		if 8*len(frame) > avg {
+			t.Errorf("%d channels: a silent frame of %d bits, over the %d bits a frame gets", chans, 8*len(frame), avg)
+		}
+		h, err := ParseADTS(frame)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err := NewDecoder(h.Config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pcm, err := d.DecodeADTS(frame)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for ch := range pcm {
+			for _, v := range pcm[ch] {
+				if v != 0 {
+					t.Fatalf("%d channels: the silent frame decodes to %v", chans, v)
+				}
+			}
+		}
+		t.Logf("%d channels: %d bits", chans, 8*len(frame))
+	}
+}

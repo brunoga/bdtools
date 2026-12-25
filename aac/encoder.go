@@ -223,7 +223,11 @@ func (e *Encoder) EncodeFrame(pcm [][]float64) ([]byte, error) {
 	// among them.
 	for step := 8.0; best == nil; step *= 2 {
 		if step > 1<<12 {
-			return nil, errors.New("aac: a frame that does not fit the bit rate")
+			// Not even the coarsest fits. That has not been seen, but a
+			// silent frame always fits, and it keeps the stream going
+			// where an error would stop a whole export.
+			best = e.silentFrame(specs, ms)
+			break
 		}
 		lo, hi = hi, hi+step
 		frame := e.writeAt(specs, ms, hi)
@@ -244,6 +248,16 @@ func (e *Encoder) EncodeFrame(pcm [][]float64) ([]byte, error) {
 	e.reservoir += avg - 8*len(best)
 	e.reservoir = min(max(e.reservoir, 0), 6144*e.channels)
 	return best, nil
+}
+
+// silentFrame writes the frame with every coefficient cleared, which is
+// the smallest frame there is.
+func (e *Encoder) silentFrame(specs []*spectrum, ms [][49]bool) []byte {
+	for _, s := range specs {
+		clear(s.coef[:])
+		clear(s.c34[:])
+	}
+	return e.writeAt(specs, ms, e.lastNoise)
 }
 
 // writeAt quantizes every channel at the noise scale 2^noise and writes
