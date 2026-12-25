@@ -32,7 +32,7 @@ import (
 	"github.com/brunoga/bdtools/internal/bdmv"
 	"github.com/brunoga/bdtools/internal/depth"
 	"github.com/brunoga/bdtools/internal/gpu"
-	"github.com/brunoga/bdtools/internal/mp4"
+	"github.com/brunoga/bdtools/mp4"
 	"github.com/brunoga/bdtools/internal/sam"
 	"github.com/brunoga/bdtools/internal/stereo"
 	"github.com/brunoga/bdtools/internal/textdet"

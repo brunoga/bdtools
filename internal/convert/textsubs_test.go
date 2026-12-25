@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/brunoga/bdtools/mkv"
-	"github.com/brunoga/bdtools/internal/mp4"
+	"github.com/brunoga/bdtools/mp4"
 )
 
 func TestPlainText(t *testing.T) {

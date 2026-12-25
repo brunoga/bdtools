@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/brunoga/bdtools/internal/mp4"
+	"github.com/brunoga/bdtools/mp4"
 )
 
 // MP4 probes an MP4 or QuickTime file (an ISO base media file): its

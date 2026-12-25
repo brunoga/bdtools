@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/brunoga/bdtools/mkv"
-	"github.com/brunoga/bdtools/internal/mp4"
+	"github.com/brunoga/bdtools/mp4"
 )
 
 // mvhevcFile is an MV-HEVC MP4 (the test stream, muxed with Apple's stereo

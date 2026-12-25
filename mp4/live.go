@@ -8,11 +8,12 @@ import (
 	"io"
 )
 
-// Live writes one H.264 video stream as a fragmented MP4 as its frames
-// are made, for a browser's media source (MSE) reading it live: the
-// movie header once (Init), then a fragment a frame (moof and mdat),
-// each decoded as it arrives (no B-frames). The frames are Annex B
-// access units; their parameter sets go into the avcC, not the samples.
+// Live writes one H.264 stream as a fragmented MP4 while its frames are
+// made, for a browser that plays it live through Media Source Extensions. It
+// writes the movie header once, with Init, and then one fragment for each
+// frame, with Frame. The stream must not have B-frames, because the browser
+// decodes each frame as it arrives. The frames are Annex B access units, and
+// their parameter sets go into the avcC box instead of the samples.
 type Live struct {
 	W io.Writer
 
@@ -21,11 +22,12 @@ type Live struct {
 	n     int
 }
 
-// LiveTimescale is the stream's timescale: the 90 kHz of its timestamps.
+// LiveTimescale is the timescale of a Live stream, which is the 90 kHz of
+// its timestamps.
 const LiveTimescale = 90000
 
-// Init writes the file's header for a picture w x h whose parameter sets
-// are sps and pps (NAL units, without start codes).
+// Init writes the file's header for pictures of w by h samples. sps and pps
+// are the parameter sets, as NAL units without start codes.
 func (l *Live) Init(sps, pps []byte, w, h int) error {
 	if len(sps) < 4 || len(pps) == 0 {
 		return errors.New("mp4: a live stream needs its SPS and PPS")
@@ -62,9 +64,9 @@ func (l *Live) Init(sps, pps []byte, w, h int) error {
 	return err
 }
 
-// AVCSample is an H.264 access unit (Annex B) as an MP4 sample: its
-// NAL units each after its length (4 bytes), the parameter sets left
-// out (an avcC carries them).
+// AVCSample turns an H.264 access unit in Annex B format into an MP4 sample.
+// Each NAL unit gets a 4-byte length in front of it. The parameter sets are
+// left out, because the avcC box carries them.
 func AVCSample(au []byte) []byte {
 	var sample []byte
 	for _, nal := range SplitAnnexB(au) {
@@ -77,17 +79,17 @@ func AVCSample(au []byte) []byte {
 	return sample
 }
 
-// AVCC is an avcC box's body for an SPS and a PPS (NAL units without
-// start codes): a decoder's configuration.
+// AVCC gives the body of an avcC box for an SPS and a PPS, which are NAL
+// units without start codes. The box holds a decoder's configuration.
 func AVCC(sps, pps []byte) []byte {
 	return bytes.Join([][]byte{
 		{1, sps[1], sps[2], sps[3], 0xff, 0xe1}, u16(len(sps)), sps, {1}, u16(len(pps)), pps,
 	}, nil)
 }
 
-// Frame writes an access unit (Annex B) shown, and decoded, at pts (90
-// kHz), key when it is a keyframe. Its parameter sets are left out (the
-// header carries them).
+// Frame writes an access unit in Annex B format, which is decoded and shown
+// at pts on the 90 kHz clock. Set key when it is a keyframe. The parameter
+// sets in au are left out, because the header carries them.
 func (l *Live) Frame(au []byte, pts int64, key bool) error {
 	sample := AVCSample(au)
 	if l.n == 0 {
@@ -117,7 +119,7 @@ func (l *Live) Frame(au []byte, pts int64, key bool) error {
 	return err
 }
 
-// SplitAnnexB is the NAL units of an Annex B access unit, without their
+// SplitAnnexB gives the NAL units of an Annex B access unit, without their
 // start codes.
 func SplitAnnexB(au []byte) [][]byte {
 	var out [][]byte
@@ -143,8 +145,9 @@ func SplitAnnexB(au []byte) [][]byte {
 	return out
 }
 
-// AVCCodec is the codec string a browser wants for an H.264 stream
-// (avc1.PPCCLL: the SPS's profile, constraints and level).
+// AVCCodec gives the codec string that a browser wants for an H.264 stream,
+// such as avc1.640028. It is made from the SPS's profile, constraints and
+// level.
 func AVCCodec(sps []byte) string {
 	if len(sps) < 4 {
 		return "avc1"

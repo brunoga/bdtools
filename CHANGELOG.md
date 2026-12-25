@@ -32,6 +32,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `github.com/brunoga/bdtools/hdr`. It was `internal/hdr`.
 - The Matroska muxer and reader are a public package,
   `github.com/brunoga/bdtools/mkv`. It was `internal/mkv`.
+- The MP4 and QuickTime muxer and reader are a public package,
+  `github.com/brunoga/bdtools/mp4`. It was `internal/mp4`.
 
 ### Fixed
 
