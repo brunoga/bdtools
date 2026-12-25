@@ -38,6 +38,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   It was `internal/pgs`.
 - The Dolby Vision package is public, `github.com/brunoga/bdtools/dovi`. It was
   `internal/dovi`.
+- The VMAF, PSNR and SSIM package is public, `github.com/brunoga/bdtools/vmaf`.
+  It was `internal/vmaf`.
 
 ### Fixed
 

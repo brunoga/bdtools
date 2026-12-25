@@ -49,7 +49,7 @@ import (
 	"github.com/brunoga/bdtools/internal/nn"
 	"github.com/brunoga/bdtools/internal/stereo"
 	"github.com/brunoga/bdtools/internal/textdet"
-	"github.com/brunoga/bdtools/internal/vmaf"
+	"github.com/brunoga/bdtools/vmaf"
 	"github.com/brunoga/bdtools/mvc"
 )
 

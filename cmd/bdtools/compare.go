@@ -12,7 +12,7 @@ import (
 	"syscall"
 
 	"github.com/brunoga/bdtools/internal/convert"
-	"github.com/brunoga/bdtools/internal/vmaf"
+	"github.com/brunoga/bdtools/vmaf"
 )
 
 // runCompare measures an output against its source (--compare).

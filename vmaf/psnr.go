@@ -2,9 +2,10 @@ package vmaf
 
 import "math"
 
-// PSNR is the luma's peak signal-to-noise ratio, in dB, as libvmaf's psnr
-// feature gives it (psnr_y): the peak the depth's largest value, at most
-// 6 dB a bit plus 12 (what identical pictures get).
+// PSNR gives the luma's peak signal-to-noise ratio in dB, as libvmaf's
+// psnr_y feature gives it. The peak is the largest value at the bit depth.
+// The result is at most 6 dB for each bit plus 12, which is what identical
+// pictures get.
 func PSNR(ref, dis Frame) float64 {
 	var sse uint64
 	for i, v := range ref.Y {

@@ -7,7 +7,7 @@ import (
 	"sync"
 )
 
-// Score is a picture's measures.
+// Score holds a picture's measures.
 type Score struct {
 	VMAF    float64
 	PSNR    float64 // luma, dB
@@ -17,9 +17,10 @@ type Score struct {
 	VIF     [4]float64
 }
 
-// Scorer measures a distorted video against its reference, a picture
-// pair at a time, on every CPU: the pictures are measured as they come,
-// VMAF once the next picture's motion is known (Scores).
+// Scorer measures a distorted video against its reference, one pair of
+// pictures at a time, on every CPU. It measures the pictures as they come.
+// It can give a picture's VMAF only once it knows the next picture's motion,
+// so the scores come from Scores, at the end.
 type Scorer struct {
 	model   *Model
 	jobs    chan job
@@ -36,8 +37,8 @@ type job struct {
 	ref, dis, prev Frame
 }
 
-// NewScorer starts measuring pictures h lines high (the model chosen by
-// the height).
+// NewScorer makes a Scorer for pictures h lines high. The height chooses the
+// model.
 func NewScorer(h int) (*Scorer, error) {
 	m, err := ModelFor(h)
 	if err != nil {
@@ -70,9 +71,9 @@ func (s *Scorer) work() {
 	}
 }
 
-// Add measures the next picture pair. The pictures must not change
-// after (they are read meanwhile, and the reference is the next's
-// previous).
+// Add measures the next pair of pictures. Do not change the pictures
+// afterwards, because the Scorer reads them while it works, and it uses the
+// reference again as the previous picture of the next pair.
 func (s *Scorer) Add(ref, dis Frame) {
 	s.mu.Lock()
 	s.scores = append(s.scores, Score{})
@@ -83,8 +84,8 @@ func (s *Scorer) Add(ref, dis Frame) {
 	s.n++
 }
 
-// Scores waits for the pictures' measures and gives them, VMAF
-// included; the Scorer is done.
+// Scores waits until all the pictures are measured, and gives their
+// measures, VMAF included. After that, the Scorer is done.
 func (s *Scorer) Scores() []Score {
 	close(s.jobs)
 	s.wg.Wait()
@@ -110,14 +111,15 @@ func (s *Scorer) Scores() []Score {
 	return s.scores
 }
 
-// Pooled is a measure over a video: its mean, its harmonic mean (VMAF's
-// usual pooling for a single number weighs the bad pictures more), the
-// worst picture's and the 1st percentile's (from the worst).
+// Pooled is a measure over a whole video. Mean is the mean. Harmonic is the
+// harmonic mean, which weighs the bad pictures more, and which VMAF usually
+// reports as its single number. Min is the worst picture's measure, and P1
+// is the 1st percentile, counted from the worst.
 type Pooled struct {
 	Mean, Harmonic, Min, P1 float64
 }
 
-// Pool pools a measure of the pictures.
+// Pool pools the measures v of a video's pictures.
 func Pool(v []float64) Pooled {
 	if len(v) == 0 {
 		return Pooled{}
