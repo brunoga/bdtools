@@ -36,6 +36,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `github.com/brunoga/bdtools/mp4`. It was `internal/mp4`.
 - The PGS subtitle reader is a public package, `github.com/brunoga/bdtools/pgs`.
   It was `internal/pgs`.
+- The Dolby Vision package is public, `github.com/brunoga/bdtools/dovi`. It was
+  `internal/dovi`.
 
 ### Fixed
 

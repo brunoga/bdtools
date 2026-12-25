@@ -5,12 +5,14 @@ import (
 	"fmt"
 )
 
-// RPU is a Dolby Vision reference processing unit: the per-picture
-// metadata that maps the base layer (and, in profile 7, the enhancement
-// layer) to the Dolby Vision signal, and the display management metadata
-// that tone maps it to a display. Its syntax is ETSI GS CCM 001's, as
-// dovi_tool and ffmpeg read it. Everything is kept, so writing back an RPU
-// that was not changed gives the same bytes.
+// RPU is a Dolby Vision reference processing unit. It is the metadata of one
+// picture. It maps the base layer to the Dolby Vision signal, together with
+// the enhancement layer in profile 7, and its display management metadata
+// tone maps that signal to a display.
+//
+// The syntax is that of ETSI GS CCM 001, as dovi_tool and ffmpeg read it.
+// Everything is kept, so an RPU that is read and then written again without
+// changes gives the same bytes.
 type RPU struct {
 	Type   int // rpu_type: 2 is the only one defined
 	Format int // rpu_format
@@ -42,9 +44,9 @@ type RPU struct {
 	Remaining []byte
 }
 
-// Mapping is the RPU's prediction: per component, a piecewise curve from
-// the base layer to the Dolby Vision signal, and for profile 7 the
-// enhancement layer's non-linear quantisation.
+// Mapping is the RPU's prediction. For each component, it holds a piecewise
+// curve from the base layer to the Dolby Vision signal. For profile 7, it
+// also holds the enhancement layer's non-linear quantisation.
 type Mapping struct {
 	VDRRPUID, ColorSpace, ChromaFormat uint64
 	Curves                             [3]Curve
@@ -53,15 +55,16 @@ type Mapping struct {
 	NLQ                                *NLQ // with an enhancement layer
 }
 
-// Curve is one component's mapping: the pivots (as written, in the base
-// layer's bit depth) and a piece between each pair.
+// Curve is one component's mapping. Pivots are the pivots as the RPU writes
+// them, in the base layer's bit depth, and there is a piece between each
+// pair of pivots.
 type Curve struct {
 	Pivots []uint64
 	Pieces []Piece
 }
 
-// Piece is one segment of a curve: a polynomial, or a multivariate
-// multiple regression (MMR) over all three components.
+// Piece is one segment of a curve. It is either a polynomial, or a
+// multivariate multiple regression, or MMR, over all three components.
 type Piece struct {
 	MappingIdc uint64 // 0: polynomial, 1: MMR
 
@@ -77,7 +80,8 @@ type Piece struct {
 	MMRCoef        [][7]uint64
 }
 
-// NLQ is the enhancement layer's non-linear quantisation (linear dead zone).
+// NLQ is the enhancement layer's non-linear quantisation, which is a linear
+// quantiser with a dead zone.
 type NLQ struct {
 	Method     int
 	PredPivots [2]uint64
@@ -90,8 +94,8 @@ type NLQ struct {
 	Thresh     [3]uint64
 }
 
-// MEL reports whether the quantisation is the minimal enhancement layer's:
-// a residual that adds nothing.
+// MEL reports whether the quantisation is that of a minimal enhancement
+// layer, whose residual adds nothing.
 func (n *NLQ) MEL() bool {
 	for c := range 3 {
 		if n.Offset[c] != 0 || n.InMaxInt[c] != 1 || n.InMax[c] != 0 || n.SlopeInt[c] != 0 ||
@@ -128,8 +132,8 @@ type DM struct {
 	HasV4 bool
 }
 
-// ExtBlock is an extension metadata block (L1 to L11, L254, L255), kept as
-// its payload.
+// ExtBlock is an extension metadata block, from L1 to L11, L254 or L255. The
+// package keeps it as its payload.
 type ExtBlock struct {
 	Level   byte
 	Payload []byte // ext_block_length bytes
@@ -161,8 +165,8 @@ var mpeg2Table = func() (t [256]uint32) {
 	return t
 }()
 
-// ParseNAL reads an RPU from its HEVC NAL unit (type 62, with its header,
-// without start code).
+// ParseNAL reads an RPU from its HEVC NAL unit of type 62. The NAL unit
+// includes its header, but not a start code.
 func ParseNAL(nal []byte) (*RPU, error) {
 	if len(nal) < 3 || nal[0]>>1&0x3f != NALRPU {
 		return nil, errors.New("dovi: not an RPU NAL unit")
@@ -170,8 +174,8 @@ func ParseNAL(nal []byte) (*RPU, error) {
 	return Parse(unescape(nal[2:]))
 }
 
-// Parse reads an RPU from its payload (from the 0x19 prefix, emulation
-// prevention removed).
+// Parse reads an RPU from its payload. The payload starts at the 0x19
+// prefix, and its emulation prevention bytes must already be removed.
 func Parse(b []byte) (*RPU, error) {
 	b = trimZeros(b)
 	if len(b) < 7 || b[0] != rpuPrefix || b[len(b)-1] != 0x80 {
@@ -390,8 +394,8 @@ func parseExtBlocks(r *bitReader) []ExtBlock {
 	return out
 }
 
-// Bytes is the RPU's payload, from the 0x19 prefix to the final 0x80, with
-// its CRC computed.
+// Bytes gives the RPU's payload, from the 0x19 prefix to the final 0x80,
+// with its CRC computed.
 func (u *RPU) Bytes() []byte {
 	w := &bitWriter{}
 	w.u(8, rpuPrefix)
@@ -436,7 +440,7 @@ func (u *RPU) Bytes() []byte {
 	return w.b
 }
 
-// NAL is the RPU as an HEVC NAL unit (type 62), without start code.
+// NAL gives the RPU as an HEVC NAL unit of type 62, without a start code.
 func (u *RPU) NAL() []byte {
 	return append([]byte{NALRPU << 1, 1}, escape(u.Bytes())...)
 }
@@ -557,8 +561,9 @@ func writeExtBlocks(w *bitWriter, blocks []ExtBlock) {
 	}
 }
 
-// Profile is the Dolby Vision profile the RPU describes: 5, 7 or 8 (4 for
-// the old 8-bit-enhancement profile), 0 when it cannot tell.
+// Profile gives the Dolby Vision profile that the RPU describes, which is 5,
+// 7 or 8. It gives 4 for the old profile with an 8-bit enhancement layer,
+// and 0 when it cannot tell.
 func (u *RPU) Profile() int {
 	switch u.VDRProfile {
 	case 0:
@@ -577,18 +582,21 @@ func (u *RPU) Profile() int {
 	return 0
 }
 
-// FEL reports whether the RPU goes with a full enhancement layer: one whose
+// FEL reports whether the RPU goes with a full enhancement layer, whose
 // residual changes the picture.
 func (u *RPU) FEL() bool {
 	return u.Mapping != nil && u.Mapping.NLQ != nil && !u.Mapping.NLQ.MEL()
 }
 
-// ToProfile81 makes a profile 7 (or 8) RPU one for profile 8.1: the base
-// layer alone, HDR10 compatible. The enhancement layer's quantisation goes;
-// with a full enhancement layer the mapping becomes the identity, as the
-// base layer alone is the picture (with a minimal one the mapping is kept:
-// it was made for the base layer). The display management data's colour
-// matrices become profile 8.1's, BT.2020. This is dovi_tool's mode 2.
+// ToProfile81 turns a profile 7 or profile 8 RPU into one for profile 8.1,
+// which is the base layer alone and compatible with HDR10. This is what
+// dovi_tool calls mode 2.
+//
+// The enhancement layer's quantisation is removed. With a full enhancement
+// layer, the mapping becomes the identity, because the base layer alone is
+// now the picture. With a minimal one, the mapping is kept, because it was
+// made for the base layer. The colour matrices of the display management
+// data become those of profile 8.1, which are BT.2020's.
 func (u *RPU) ToProfile81() error {
 	switch p := u.Profile(); p {
 	case 7, 8:
@@ -655,9 +663,10 @@ func escape(b []byte) []byte {
 	return out
 }
 
-// ActiveArea is the picture's active area as the RPU's level 5 metadata
-// gives it: the black bars' sizes in samples, left, right, top and bottom.
-// ok is false when the RPU has none.
+// ActiveArea gives the picture's active area, as the RPU's level 5 metadata
+// gives it. l, r, t and b are the sizes of the black bars on the left,
+// right, top and bottom, in samples. ok is false when the RPU has no level 5
+// metadata.
 func (u *RPU) ActiveArea() (l, r, t, b int, ok bool) {
 	if u.DM == nil {
 		return 0, 0, 0, 0, false
@@ -674,8 +683,8 @@ func (u *RPU) ActiveArea() (l, r, t, b int, ok bool) {
 	return 0, 0, 0, 0, false
 }
 
-// SetActiveArea rewrites the RPU's level 5 metadata (where it has any)
-// with the bars given, in samples (0 to 8191).
+// SetActiveArea rewrites the RPU's level 5 metadata, if it has any, with the
+// bars given in samples. Each value is from 0 to 8191.
 func (u *RPU) SetActiveArea(l, r, t, b int) {
 	if u.DM == nil {
 		return
@@ -693,9 +702,10 @@ func (u *RPU) SetActiveArea(l, r, t, b int) {
 	}
 }
 
-// Brightness is the shot's brightness as the RPU's level 1 metadata gives
-// it: its darkest, brightest and average pixels' max(R,G,B), as 12-bit PQ
-// codes. ok is false when the RPU has none.
+// Brightness gives the shot's brightness, as the RPU's level 1 metadata
+// gives it. minPQ, maxPQ and avgPQ are the max(R,G,B) of the darkest,
+// brightest and average pixels, as 12-bit PQ codes. ok is false when the RPU
+// has no level 1 metadata.
 func (u *RPU) Brightness() (minPQ, maxPQ, avgPQ int, ok bool) {
 	if u.DM == nil {
 		return 0, 0, 0, false

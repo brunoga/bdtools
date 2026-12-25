@@ -1,16 +1,20 @@
-// Package dovi handles Dolby Vision's carriage: the configuration record a
-// container gives a Dolby Vision track (dvcC or dvvC), and the single-track
-// form of a dual-layer stream.
+// Package dovi reads, rewrites and composes Dolby Vision video. It handles
+// the configuration record that a container gives a Dolby Vision track, the
+// single-track form of a dual-layer stream, the reference processing unit,
+// and the composition of the two layers.
 //
-// A UHD Blu-ray carries profile 7: an HEVC base layer (PID 0x1011, HDR10 on
-// its own), and an enhancement layer (PID 0x1015) whose access units hold
-// the enhancement picture (the full enhancement layer, FEL, or the minimal
-// one, MEL) and the reference processing unit (RPU, NAL unit type 62) that
-// says how to combine the two. Matroska and MP4 carry them in one HEVC
-// track: each access unit is the base layer's NAL units, then the
-// enhancement layer's, each behind a NAL unit header of type 63, then the
-// RPU. Decoders that do not know Dolby Vision skip types 62 and 63 and show
-// the base layer.
+// A UHD Blu-ray carries profile 7 in two streams. The base layer is HEVC on
+// PID 0x1011, and it is HDR10 on its own. The enhancement layer is on PID
+// 0x1015. Its access units hold the enhancement picture and the reference
+// processing unit, or RPU, which is NAL unit type 62. The RPU says how to
+// combine the two layers. The enhancement picture is either a full
+// enhancement layer, or FEL, or a minimal one, or MEL.
+//
+// Matroska and MP4 carry both layers in one HEVC track. Each access unit
+// holds the base layer's NAL units, then the enhancement layer's NAL units,
+// each one behind a NAL unit header of type 63, and then the RPU. Decoders
+// that do not know Dolby Vision skip types 62 and 63, and show the base
+// layer.
 package dovi
 
 import (
@@ -18,7 +22,7 @@ import (
 	"errors"
 )
 
-// NAL unit types (HEVC's unspecified range) Dolby Vision uses.
+// The NAL unit types that Dolby Vision uses, from HEVC's unspecified range.
 const (
 	NALRPU = 62 // a reference processing unit
 	NALEL  = 63 // an enhancement layer NAL unit, behind this header
@@ -35,8 +39,8 @@ type Config struct {
 	Compatibility int
 }
 
-// Bytes is the 24-byte record (the payload of an MP4 dvcC or dvvC box, and
-// of Matroska's BlockAddIDExtraData).
+// Bytes gives the 24-byte record. It is the payload of an MP4 dvcC or dvvC
+// box, and of Matroska's BlockAddIDExtraData.
 func (c Config) Bytes() []byte {
 	b := make([]byte, 24)
 	b[0], b[1] = byte(c.VersionMajor), byte(c.VersionMinor)  //nolint:gosec // small
@@ -66,7 +70,8 @@ func ParseConfig(b []byte) (Config, error) {
 		RPU: v&4 != 0, EL: v&2 != 0, BL: v&1 != 0, Compatibility: int(b[4] >> 4)}, nil
 }
 
-// FourCC is the record's box type: dvcC up to profile 7, dvvC above.
+// FourCC gives the record's box type, which is dvcC up to profile 7 and dvvC
+// above it.
 func (c Config) FourCC() string {
 	if c.Profile > 7 {
 		return "dvvC"
@@ -86,8 +91,8 @@ var levels = []struct {
 	{3981312000, 7680},
 }
 
-// Level is the lowest level that takes a picture size at a frame rate, 0
-// when none does.
+// Level gives the lowest Dolby Vision level that allows a picture size at a
+// frame rate. It gives 0 when no level does.
 func Level(width, height, fpsNum, fpsDen int) int {
 	if fpsDen <= 0 {
 		return 0
@@ -101,17 +106,19 @@ func Level(width, height, fpsNum, fpsDen int) int {
 	return 0
 }
 
-// UHDBluRay is the configuration of a UHD Blu-ray's profile 7 stream.
+// UHDBluRay gives the configuration of a UHD Blu-ray's profile 7 stream, for
+// a picture size and a frame rate.
 func UHDBluRay(width, height, fpsNum, fpsDen int) Config {
 	return Config{VersionMajor: 1, Profile: 7, Level: Level(width, height, fpsNum, fpsDen),
 		RPU: true, EL: true, BL: true, Compatibility: 6}
 }
 
-// Merge appends an enhancement layer access unit (Annex B, as a disc's
-// PID 0x1015 carries it) to a base layer one, in the single-track form:
-// each enhancement layer NAL unit behind a type 63 header, the RPU last as
-// it is. The enhancement layer's access unit delimiter is dropped: the
-// base layer's starts the access unit.
+// Merge appends an enhancement layer access unit to a base layer access
+// unit, in the single-track form. Both are in Annex B format, and el is as a
+// disc's PID 0x1015 carries it. Each enhancement layer NAL unit goes behind
+// a type 63 header, and the RPU goes last, as it is. The enhancement layer's
+// access unit delimiter is dropped, because the base layer's starts the
+// access unit.
 func Merge(bl, el []byte) []byte {
 	out := make([]byte, 0, len(bl)+len(el)+64)
 	out = append(out, bl...)
@@ -136,10 +143,10 @@ func Merge(bl, el []byte) []byte {
 	return out
 }
 
-// SplitEL takes the enhancement layer out of a single-track access unit
-// (Annex B): the enhancement layer's NAL units, unwrapped from their type 63
-// headers, and the RPU, as the disc's PID 0x1015 would carry them. nil when
-// there is no enhancement layer.
+// SplitEL takes the enhancement layer out of a single-track access unit in
+// Annex B format. It returns the enhancement layer's NAL units, without
+// their type 63 headers, and the RPU, as the disc's PID 0x1015 would carry
+// them. It returns nil when there is no enhancement layer.
 func SplitEL(au []byte) []byte {
 	var el []byte
 	for _, n := range nalUnits(au) {
@@ -158,7 +165,7 @@ func SplitEL(au []byte) []byte {
 	return el
 }
 
-// HasRPU reports whether an access unit (Annex B) carries an RPU.
+// HasRPU reports whether an access unit in Annex B format carries an RPU.
 func HasRPU(au []byte) bool {
 	for _, n := range nalUnits(au) {
 		if len(n) > 0 && n[0]>>1&0x3f == NALRPU {
@@ -168,8 +175,8 @@ func HasRPU(au []byte) bool {
 	return false
 }
 
-// FindRPU returns an access unit's (Annex B) RPU NAL unit, without start
-// code, or nil.
+// FindRPU returns the RPU NAL unit of an access unit in Annex B format,
+// without its start code. It returns nil if there is none.
 func FindRPU(au []byte) []byte {
 	var rpu []byte
 	for _, n := range nalUnits(au) {
@@ -183,8 +190,9 @@ func FindRPU(au []byte) []byte {
 	return bytes.Clone(rpu)
 }
 
-// Profile81 is the configuration of a profile 8.1 stream: an HDR10 base
-// layer and an RPU. Its level, when 0, is to be worked out.
+// Profile81 gives the configuration of a profile 8.1 stream, which is an
+// HDR10 base layer and an RPU. Its level is 0, which means that the caller
+// must still work it out.
 func Profile81() Config {
 	return Config{VersionMajor: 1, Profile: 8, RPU: true, BL: true, Compatibility: 1}
 }

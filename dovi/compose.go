@@ -42,16 +42,17 @@ import (
 // Rows are spread over the processors; on amd64 the row kernels are AVX2
 // (kernels_amd64.s), checked against the Go ones.
 
-// Picture is a 4:2:0 picture of 10-bit samples in P010's layout: a luma
-// plane, then interleaved Cb/Cr at half resolution, each sample two
-// bytes, little-endian, the value in the top 10 bits.
+// Picture is a 4:2:0 picture of 10-bit samples in the P010 layout. Y is the
+// luma plane, and UV holds Cb and Cr interleaved at half resolution. Each
+// sample is two little-endian bytes, with the value in the top 10 bits.
+// Pitch is the number of bytes from one row to the next.
 type Picture struct {
 	Width, Height int
 	Y, UV         []byte
 	Pitch         int
 }
 
-// Composer composes pictures with one RPU's mapping and quantisation.
+// Composer composes pictures with the mapping and quantisation of one RPU.
 type Composer struct {
 	luma [1024]float32 // the luma mapping, by code
 	// Chroma: a lookup like luma's when the component's mapping is
@@ -97,8 +98,8 @@ type mmrPiece struct {
 	coef     [3][7]float32
 }
 
-// NewComposer prepares the composition one RPU describes. It needs a 10-bit
-// base and enhancement layer, as a UHD Blu-ray has.
+// NewComposer prepares the composition that the RPU u describes. It needs a
+// 10-bit base layer and enhancement layer, as a UHD Blu-ray has.
 func NewComposer(u *RPU) (*Composer, error) {
 	m := u.Mapping
 	if m == nil {
@@ -218,13 +219,14 @@ func NewComposer(u *RPU) (*Composer, error) {
 	return c, nil
 }
 
-// HasResidual reports whether the enhancement layer changes the picture:
-// false for a minimal one, whose composition is the mapping alone.
+// HasResidual reports whether the enhancement layer changes the picture. It
+// is false for a minimal enhancement layer, whose composition is the mapping
+// alone.
 func (c *Composer) HasResidual() bool { return c.nlq }
 
-// Compose writes the composition of bl and el (half bl's size, or nil for
-// the mapping alone) into dst, the size of bl. Rows are shared out over
-// the machine's processors.
+// Compose writes the composition of bl and el into dst. el is half the size
+// of bl, or nil to apply the mapping alone. dst is the size of bl. Compose
+// shares the rows out over the machine's processors.
 func (c *Composer) Compose(dst, bl, el *Picture) error {
 	if bl.Width&1 != 0 || bl.Height&1 != 0 || dst.Width != bl.Width || dst.Height != bl.Height {
 		return errors.New("dovi: picture sizes do not match")
@@ -474,15 +476,17 @@ func code(v, div int32) int32 {
 
 func sample(row []byte, x int) int32 { return int32(binary.LittleEndian.Uint16(row[2*x:]) >> 6) }
 
-// Rebuild makes an enhancement layer for a new base layer: one that, with
-// blNew (the base layer bl encoded and decoded again) and the same RPU,
-// composes to what bl and el compose to. Its residual is el's, plus what
-// the new base layer's mapping falls short of the old one's, brought down
-// to the enhancement layer's size ([1 2 1] across, the two rows averaged:
-// its siting, and enough of a low-pass not to alias the encoder's noise),
-// quantised to the code whose dequantised residual is nearest. With blNew
-// equal to bl it gives el back. dst is the enhancement layer's size, half
-// bl's.
+// Rebuild makes an enhancement layer for a new base layer. blNew is the base
+// layer bl after it was encoded and decoded again. The new enhancement
+// layer, with blNew and the same RPU, composes to what bl and el compose to.
+//
+// The new residual is el's residual, plus the part that the new base layer's
+// mapping falls short of the old one's. That part is brought down to the
+// enhancement layer's size with a [1 2 1] filter across and the two rows
+// averaged, which matches the enhancement layer's siting and filters enough
+// not to alias the encoder's noise. Then it is quantised to the code whose
+// dequantised value is nearest. With blNew equal to bl, Rebuild gives el
+// back. dst is the enhancement layer's size, which is half the size of bl.
 func (c *Composer) Rebuild(dst, bl, el, blNew *Picture) error {
 	if bl.Width&3 != 0 || bl.Height&3 != 0 || blNew.Width != bl.Width || blNew.Height != bl.Height {
 		return errors.New("dovi: picture sizes do not match")

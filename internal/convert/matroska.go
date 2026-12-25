@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/dovi"
+	"github.com/brunoga/bdtools/dovi"
 	"github.com/brunoga/bdtools/internal/esinfo"
 	"github.com/brunoga/bdtools/mkv"
 	"github.com/brunoga/bdtools/mp4"

@@ -29,7 +29,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/dovi"
+	"github.com/brunoga/bdtools/dovi"
 	"github.com/brunoga/bdtools/mkv"
 )
 
