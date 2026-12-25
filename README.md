@@ -157,6 +157,7 @@ These are the packages that are public so far:
 | [`resample`](resample) | changes the sampling rate of audio, from any whole rate to any other |
 | [`hdr`](hdr) | reads and writes HDR10 and HDR10+ metadata for HEVC and AV1 |
 | [`mkv`](mkv) | writes Matroska files from video, audio and subtitle tracks, and reads them |
+| [`mp4`](mp4) | writes MP4 and QuickTime files, MV-HEVC with Apple's stereo signalling included, and reads them |
 | [`mpeg2`](mpeg2) | decodes MPEG-2 video, Main Profile |
 | [`av1`](av1) | encodes AV1 video, Main profile at 8 and 10 bits |
 | [`hevc`](hevc) | decodes HEVC video, Main and Main 10, and MV-HEVC. Also encodes it |

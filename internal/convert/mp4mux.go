@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/brunoga/bdtools/mkv"
-	"github.com/brunoga/bdtools/internal/mp4"
+	"github.com/brunoga/bdtools/mp4"
 )
 
 // muxMP4 assembles an MV-HEVC file: the video with Apple's stereo

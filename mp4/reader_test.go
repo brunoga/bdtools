@@ -144,7 +144,7 @@ func TestReaderMVHEVC(t *testing.T) {
 // writeStereoTestFile muxes the MV-HEVC test stream into an MP4.
 func writeStereoTestFile(t *testing.T, path string) {
 	t.Helper()
-	f, err := os.Open("../../mkv/testdata/mvhevc.hevc")
+	f, err := os.Open("../mkv/testdata/mvhevc.hevc")
 	if err != nil {
 		t.Fatal(err)
 	}

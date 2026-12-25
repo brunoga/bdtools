@@ -16,7 +16,7 @@ import (
 	"github.com/brunoga/bdtools/internal/dovi"
 	"github.com/brunoga/bdtools/internal/esinfo"
 	"github.com/brunoga/bdtools/mkv"
-	"github.com/brunoga/bdtools/internal/mp4"
+	"github.com/brunoga/bdtools/mp4"
 )
 
 // Matroska sources: a Blu-ray 3D remuxed to MKV (MakeMKV, mkvmerge), read in
@@ -27,7 +27,7 @@ import (
 // the mux treats them alike, and their names and forced flags are kept.
 
 // isMatroska reports whether a source is a file the container path reads:
-// Matroska, or MP4 and QuickTime (read as Matroska is, see internal/mp4).
+// Matroska, or MP4 and QuickTime (read as Matroska is, see package mp4).
 func isMatroska(path string) bool {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".mkv", ".mk3d", ".mp4", ".mov", ".m4v":

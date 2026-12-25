@@ -1,6 +1,16 @@
-// Package mp4 writes ISO base media files (MP4, QuickTime): a video track
-// of HEVC or MV-HEVC with Apple's stereo signalling, and audio tracks of
-// AC-3 or E-AC-3, from the same sources the Matroska muxer takes.
+// Package mp4 writes and reads ISO base media files, which are MP4 and
+// QuickTime files.
+//
+// Mux writes a file with an HEVC or MV-HEVC video track and AC-3 or E-AC-3
+// audio tracks. It takes the same sources as the Matroska muxer in package
+// mkv. For MV-HEVC, it can add the stereo signalling of Apple, which
+// visionOS and the Quest read.
+//
+// Live writes an H.264 stream as a fragmented MP4 while the frames are made,
+// for a browser to play live.
+//
+// Reader reads an MP4 or QuickTime file, and describes it in the same terms
+// as the Matroska reader in package mkv.
 package mp4
 
 import (
@@ -15,10 +25,11 @@ import (
 	"github.com/brunoga/bdtools/mkv"
 )
 
-// Spatial is what a stereo (MV-HEVC) video track says of itself to a
-// player: Apple's video extended usage, which visionOS and the Quest read
-// to show the two views to the two eyes. Photos marks a file "spatial"
-// only with a field of view and a baseline or disparity adjustment.
+// Spatial is what a stereo MV-HEVC video track says about itself to a
+// player. It is written as Apple's video extended usage box, which visionOS
+// and the Quest read to show each view to its eye. Photos marks a file as
+// spatial only when it has a field of view, and a baseline or a disparity
+// adjustment.
 type Spatial struct {
 	// FOV is the horizontal field of view of each eye's picture, in
 	// degrees (an iPhone's spatial video says 63.4, Vision Pro's 71.6).
@@ -45,9 +56,10 @@ type Options struct {
 	QuickTime bool
 }
 
-// Mux writes the sources (the video first, then audio tracks) to f, in
-// decode order interleaved by time; the movie header goes last, so f is
-// written once through, then its media data box is sized.
+// Mux writes the sources to f. The video source comes first, then the audio
+// sources. The samples are interleaved by time, in decode order. The movie
+// box goes at the end, so Mux writes f once from start to end, and then
+// seeks back to set the size of the media data box.
 func Mux(f io.WriteSeeker, sources []mkv.Source, o Options) error {
 	if len(sources) == 0 || sources[0].Track().Type != mkv.TypeVideo {
 		return errors.New("mp4: the first source must be the video")

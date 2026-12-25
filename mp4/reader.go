@@ -12,16 +12,24 @@ import (
 	"github.com/brunoga/bdtools/mkv"
 )
 
-// Reader reads an MP4 or QuickTime file's samples in file order, each as
-// a Matroska-style packet, its tracks described as a Matroska reader
-// describes them (codec ids, avcC or hvcC as the codec private data), so
-// the conversion takes either alike.
+// Reader reads the samples of an MP4 or QuickTime file in file order. It
+// gives each one as an mkv.Packet, and it describes the tracks in the same
+// way as the Matroska reader does, with Matroska codec IDs and with the avcC
+// or hvcC box as the codec private data. So a program can read either kind
+// of file with the same code.
 //
-// Video: H.264 (avc1, avc3), HEVC (hvc1, hev1; MV-HEVC's second layer
-// with it, lhvC), Dolby Vision's configuration. Audio: AC-3, E-AC-3, AAC
-// (described, for the caller to leave or code), and PCM (sowt, twos,
-// in24, in32, lpcm), given little-endian, a chunk a packet. The edit
-// list's start is kept: a track that starts late does.
+// Reader reads these codecs:
+//
+//   - H.264 video, from avc1 and avc3 tracks.
+//   - HEVC video, from hvc1 and hev1 tracks, with the second layer of MV-HEVC
+//     from the lhvC box, and with Dolby Vision's configuration.
+//   - AC-3, E-AC-3 and AAC audio. AAC is described, and the caller can keep
+//     it or code it.
+//   - PCM audio, from sowt, twos, in24, in32 and lpcm tracks. Reader gives it
+//     little-endian, one chunk in each packet.
+//
+// Reader keeps the start of a track's edit list, so a track that starts late
+// still starts late.
 type Reader struct {
 	f        io.ReadSeeker
 	Tracks   []mkv.ReadTrack
@@ -124,9 +132,10 @@ func NewReader(f io.ReadSeeker) (*Reader, error) {
 	return r, nil
 }
 
-// MovieAt finds and reads the movie box of a file of size bytes through
-// r, reading only box headers on the way: with the movie box at the end
-// (after the media data), the file's first and last pieces are enough.
+// MovieAt finds and reads the movie box of a file of size bytes through r.
+// On the way, it reads only the headers of the boxes. So when the movie box
+// is at the end, after the media data, MovieAt reads only the first and last
+// parts of the file.
 func MovieAt(r io.ReaderAt, size int64) ([]byte, error) {
 	var pos int64
 	hdr := make([]byte, 16)
@@ -167,8 +176,8 @@ func MovieAt(r io.ReaderAt, size int64) ([]byte, error) {
 	return nil, errors.New("mp4: no movie box")
 }
 
-// ParseMovie describes a file from its movie box alone: its tracks, with
-// no samples to read (Next fails).
+// ParseMovie describes a file from its movie box alone. The Reader it gives
+// has the tracks, but no samples, so its Next fails.
 func ParseMovie(moov []byte) (*Reader, error) {
 	r := &Reader{LayerParams: map[uint64][]byte{}, Stereo: map[uint64]string{}}
 	mbs := children(moov)
@@ -691,7 +700,7 @@ func (t *inTrack) pcmChunks(chunks []int64, runs []chunkRun, stts []byte) error 
 	return nil
 }
 
-// Track is the track numbered n, nil if there is none.
+// Track gives the track numbered n, or nil if there is none.
 func (r *Reader) Track(n uint64) *mkv.ReadTrack {
 	for i := range r.Tracks {
 		if r.Tracks[i].Number == n {
@@ -701,8 +710,8 @@ func (r *Reader) Track(n uint64) *mkv.ReadTrack {
 	return nil
 }
 
-// Next returns the next sample in file order, its time the presentation
-// time (the edit list applied).
+// Next returns the next sample in file order. Its time is the presentation
+// time, with the edit list applied.
 func (r *Reader) Next() (mkv.Packet, error) {
 	if r.next >= len(r.order) || r.f == nil {
 		return mkv.Packet{}, io.EOF
@@ -786,9 +795,11 @@ func esdsConfig(b []byte) (object byte, config []byte) {
 	return object, config
 }
 
-// Resync goes on reading at the first sample stored at or after byte off
-// of the file: samples come from there on, in file order. It is for
-// reading parts of a file; r is the file NewReader read.
+// Resync makes the reader go on at the first sample stored at or after byte
+// off of the file. The samples then come from there on, in file order. It is
+// for reading parts of a file without reading what lies between them. The
+// reader already has the file that NewReader read, so the first argument is
+// not used.
 func (r *Reader) Resync(_ io.ReadSeeker, off int64) error {
 	for i, ref := range r.order {
 		if r.tracks[ref.t].samples[ref.i].off >= off {

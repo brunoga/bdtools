@@ -14,7 +14,7 @@ import (
 // configuration and Apple's stereo boxes, and ffmpeg decodes both views
 // from the file.
 func TestMuxStereoHEVC(t *testing.T) {
-	f, err := os.Open("../../mkv/testdata/mvhevc.hevc")
+	f, err := os.Open("../mkv/testdata/mvhevc.hevc")
 	if err != nil {
 		t.Fatal(err)
 	}
