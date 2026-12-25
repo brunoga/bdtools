@@ -12,7 +12,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // Spatial is what a stereo (MV-HEVC) video track says of itself to a

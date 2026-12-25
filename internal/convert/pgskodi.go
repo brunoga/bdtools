@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // Flat subtitles for a side-by-side file, as Kodi draws them. Playing a 3D

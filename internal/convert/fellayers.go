@@ -12,7 +12,7 @@ import (
 
 	"github.com/brunoga/bdtools/internal/dovi"
 	"github.com/brunoga/bdtools/internal/gpu"
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // Dolby Vision profile 7 out: the full enhancement layer kept as a layer.

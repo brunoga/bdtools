@@ -7,14 +7,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // An MV-HEVC stream muxes into an hvc1 track with the second layer's
 // configuration and Apple's stereo boxes, and ffmpeg decodes both views
 // from the file.
 func TestMuxStereoHEVC(t *testing.T) {
-	f, err := os.Open("../mkv/testdata/mvhevc.hevc")
+	f, err := os.Open("../../mkv/testdata/mvhevc.hevc")
 	if err != nil {
 		t.Fatal(err)
 	}

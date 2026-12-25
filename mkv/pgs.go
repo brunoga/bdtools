@@ -8,10 +8,11 @@ import (
 	"time"
 )
 
-// PGSSource reads a .sup file — each presentation graphics segment behind
-// "PG" and its PTS and DTS — and gives one frame per display set: the
-// segments from a presentation composition to its end segment, at the
-// composition's time.
+// PGSSource reads a .sup file of Blu-ray subtitles. In such a file, each
+// presentation graphics segment follows "PG" and its PTS and DTS. The
+// source gives one frame for each display set. A display set is the
+// segments from a presentation composition to its end segment, and its
+// frame has the composition's time.
 type PGSSource struct {
 	r     *bufio.Reader
 	track Track

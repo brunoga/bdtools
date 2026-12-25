@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // Text subtitles: SRT, ASS and SSA, WebVTT (Matroska's) and 3GPP timed

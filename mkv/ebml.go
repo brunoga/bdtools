@@ -1,6 +1,14 @@
-// Package mkv writes Matroska files: the muxer behind bdtools' default
-// output, taking an encoder's raw H.264 or HEVC stream and the audio and
-// subtitle tracks a Blu-ray demux produces.
+// Package mkv writes and reads Matroska files.
+//
+// Mux writes a file from a list of sources, one for each track. The
+// package has sources for the streams that bdtools makes. VideoSource
+// takes an encoder's raw H.264, HEVC or AV1 stream. AudioSource takes
+// demuxed AC-3, E-AC-3, TrueHD, DTS, PCM and AAC audio. PGSSource takes
+// Blu-ray subtitles in a .sup file. You can also write your own Source
+// for any other track.
+//
+// Reader reads a Matroska file's tracks and chapters, and then its frames
+// in file order.
 package mkv
 
 import (

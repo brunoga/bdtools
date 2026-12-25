@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/brunoga/bdtools/internal/convert"
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 func main() {

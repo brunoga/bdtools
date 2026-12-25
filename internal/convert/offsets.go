@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // A Blu-ray 3D sets the depth of its subtitles and menus with offset

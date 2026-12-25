@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/brunoga/bdtools/internal/bdmv"
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 	"github.com/brunoga/bdtools/internal/udf"
 )
 

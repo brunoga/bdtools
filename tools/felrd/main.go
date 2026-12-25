@@ -30,7 +30,7 @@ import (
 	"time"
 
 	"github.com/brunoga/bdtools/internal/dovi"
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // stream is a file's pictures, composed when it has two layers.

@@ -40,7 +40,7 @@ import (
 
 	"github.com/brunoga/bdtools/internal/convert"
 	"github.com/brunoga/bdtools/internal/dovi"
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 type stream struct {

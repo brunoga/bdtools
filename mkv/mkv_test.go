@@ -14,7 +14,7 @@ import (
 
 func fixture(t *testing.T, parts ...string) *os.File {
 	t.Helper()
-	f, err := os.Open(filepath.Join(append([]string{"..", "..", "testdata"}, parts...)...))
+	f, err := os.Open(filepath.Join(append([]string{"..", "testdata"}, parts...)...))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,11 +223,11 @@ func TestSizes(t *testing.T) {
 // Malformed input must give an error, never a panic or a hang.
 func FuzzSources(f *testing.F) {
 	for _, n := range []string{"bframes.264", "bframes.265"} {
-		b, _ := os.ReadFile(filepath.Join("..", "..", "testdata", "mkv", n))
+		b, _ := os.ReadFile(filepath.Join("..", "testdata", "mkv", n))
 		f.Add(b[:4096], uint8(0))
 	}
 	for i, n := range []string{"a.ac3", "e.thd", "d.dts", "b.wav"} {
-		b, _ := os.ReadFile(filepath.Join("..", "..", "testdata", "bluray", "src", n))
+		b, _ := os.ReadFile(filepath.Join("..", "testdata", "bluray", "src", n))
 		f.Add(b[:min(4096, len(b))], uint8(i+2))
 	}
 	f.Fuzz(func(t *testing.T, b []byte, kind uint8) {
@@ -279,7 +279,7 @@ func TestAudioSyncPoints(t *testing.T) {
 	if len(plain) < 12 || plain[0] != 0 {
 		t.Fatalf("plain timing %v", plain[:3])
 	}
-	b, _ := os.ReadFile(filepath.Join("..", "..", "testdata", "bluray", "src", "a.ac3"))
+	b, _ := os.ReadFile(filepath.Join("..", "testdata", "bluray", "src", "a.ac3"))
 	h, _ := ac3Header(b)
 	frame := int64(h.size)
 	pts, a := read([]SyncPoint{
@@ -337,7 +337,7 @@ func TestVideoReadBoundaries(t *testing.T) {
 		t.Skip("slow: the full suite runs it")
 	}
 	for codec, name := range map[Codec]string{H264: "bframes.264", HEVC: "bframes.265"} {
-		data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "mkv", name))
+		data, err := os.ReadFile(filepath.Join("..", "testdata", "mkv", name))
 		if err != nil {
 			t.Fatal(err)
 		}

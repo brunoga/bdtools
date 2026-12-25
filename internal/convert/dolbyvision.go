@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/brunoga/bdtools/internal/dovi"
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // Dolby Vision through a conversion: profile 8.1.

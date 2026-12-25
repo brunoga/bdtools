@@ -18,12 +18,17 @@ const (
 	AV1
 )
 
-// VideoSource reads an encoder's raw Annex B output — in decode order, with
-// no timestamps — and gives each frame its presentation time from its
-// picture order count: within a coded video sequence, display order is POC
-// order. The frames are passed through in decode order, NAL units
-// length-prefixed as Matroska stores them, access unit delimiters dropped and
-// the parameter sets kept in-band as well as in the codec private data.
+// VideoSource reads an encoder's raw output, which comes in decode order
+// and without timestamps. For H.264 and HEVC that is an Annex B stream.
+// For AV1 it is either an IVF file or OBUs one after another, each
+// temporal unit starting with its temporal delimiter.
+//
+// The source gives each frame its presentation time from its picture
+// order count, because display order is the order of the picture order
+// counts within a coded video sequence. The frames stay in decode order.
+// Their NAL units get length prefixes, as Matroska stores them, and the
+// access unit delimiters are dropped. The parameter sets stay in the
+// stream, and they also go into the codec private data.
 type VideoSource struct {
 	// extras gives units to add to a frame, by its display index.
 	extras func(display int64, key bool) [][]byte
@@ -66,8 +71,9 @@ type vframe struct {
 // is 16.
 const reorderWindow = 18
 
-// NewVideoSource reads the first frames to learn the stream's parameters.
-// fps is the frame rate as a fraction.
+// NewVideoSource reads the first frames to learn the stream's
+// parameters. fpsNum and fpsDen give the frame rate as a fraction.
+// stereoMode is Matroska's StereoMode for the track, and 0 means mono.
 func NewVideoSource(r io.Reader, codec Codec, fpsNum, fpsDen int, stereoMode int) (*VideoSource, error) {
 	if fpsNum <= 0 || fpsDen <= 0 {
 		return nil, errors.New("mkv: unknown frame rate")

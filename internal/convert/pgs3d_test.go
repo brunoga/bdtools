@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/mkv"
+	"github.com/brunoga/bdtools/mkv"
 )
 
 // Run-length data decodes to what was encoded, whatever the runs.

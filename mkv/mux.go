@@ -64,7 +64,8 @@ type BlockAddition struct {
 	ExtraData []byte
 }
 
-// FourCC is a four-character code as a BlockAddIDType.
+// FourCC gives a four-character code, such as "dvcC", as a
+// BlockAddIDType.
 func FourCC(s string) uint32 {
 	var v uint32
 	for i := 0; i < 4 && i < len(s); i++ {
@@ -88,7 +89,8 @@ type Frame struct {
 	Duration time.Duration
 }
 
-// Source produces a track's frames in decode order; io.EOF ends it.
+// Source gives a track's frames in decode order. Next returns io.EOF at
+// the end of the track.
 type Source interface {
 	Track() Track
 	Next() (Frame, error)

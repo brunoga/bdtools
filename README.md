@@ -156,6 +156,7 @@ These are the packages that are public so far:
 | [`dts`](dts) | decodes the core of DTS and DTS-HD audio, up to 5.1 |
 | [`resample`](resample) | changes the sampling rate of audio, from any whole rate to any other |
 | [`hdr`](hdr) | reads and writes HDR10 and HDR10+ metadata for HEVC and AV1 |
+| [`mkv`](mkv) | writes Matroska files from video, audio and subtitle tracks, and reads them |
 | [`mpeg2`](mpeg2) | decodes MPEG-2 video, Main Profile |
 | [`av1`](av1) | encodes AV1 video, Main profile at 8 and 10 bits |
 | [`hevc`](hevc) | decodes HEVC video, Main and Main 10, and MV-HEVC. Also encodes it |
@@ -370,5 +371,5 @@ where the headers are. `testdata/vaoff.c` generates `vaapi_layout.go`.
 | `internal/gpu` | the GPU encoders and decoders, driven in process through their system libraries. NVENC and NVDEC, VAAPI, VideoToolbox and Media Foundation |
 | `internal/bdmv` | the Blu-ray structure. Playlists, clip info, and folders and UDF images read in place |
 | `internal/esinfo` | audio and video stream headers, for the track listings |
-| `internal/mkv` | the Matroska muxer. It takes H.264 and HEVC frame timing from picture order counts, and frames AV1 temporal units, audio and PGS. Also a streaming Matroska reader |
+| `mkv` | the Matroska muxer. It takes H.264 and HEVC frame timing from picture order counts, and frames AV1 temporal units, audio and PGS. Also a streaming Matroska reader |
 | `probe` | identifies a disc image, a Matroska file, or an MP4 or QuickTime file from a pre-download sample |

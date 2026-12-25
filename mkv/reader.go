@@ -125,8 +125,8 @@ type elemHeader struct {
 // errNotMatroska says the input does not start with an EBML header.
 var errNotMatroska = errors.New("mkv: not a Matroska file")
 
-// NewReader reads the file's headers: the EBML header, then the segment's
-// info, tracks and chapters, up to the first cluster.
+// NewReader reads the file's headers up to the first cluster. That is the
+// EBML header, then the segment's info, tracks and chapters.
 func NewReader(r io.Reader) (*Reader, error) {
 	m := &Reader{r: bufio.NewReaderSize(r, 1<<20), scale: 1000000, byNumber: map[uint64]*ReadTrack{}}
 	h, err := m.header()
@@ -434,7 +434,8 @@ func parseChapters(b []byte) []time.Duration {
 // Track returns the track with a number, or nil.
 func (m *Reader) Track(n uint64) *ReadTrack { return m.byNumber[n] }
 
-// Next returns the next frame in file order; io.EOF ends the file.
+// Next returns the next frame in file order. It returns io.EOF at the end
+// of the file.
 func (m *Reader) Next() (Packet, error) {
 	if m.ended {
 		return Packet{}, io.ErrUnexpectedEOF
