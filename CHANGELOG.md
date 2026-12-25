@@ -9,6 +9,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The AC-3 encoder is a public package, `github.com/brunoga/bdtools/ac3`,
   so other Go programs can use it. It was `internal/ac3`.
+- The DTS core decoder is a public package, `github.com/brunoga/bdtools/dts`.
+  It was `internal/dts`. Its speaker constants now have a type, `dts.Speaker`.
 
 ### Fixed
 

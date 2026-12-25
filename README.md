@@ -152,6 +152,7 @@ These are the packages that are public so far:
 | Package | What it does |
 |---|---|
 | [`ac3`](ac3) | encodes 48 kHz PCM as AC-3, from mono to 5.1 |
+| [`dts`](dts) | decodes the core of DTS and DTS-HD audio, up to 5.1 |
 
 These packages follow the version of bdtools. Until bdtools reaches 1.0, a
 minor release can change their API, and the changelog says when one does.

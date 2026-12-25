@@ -1,7 +1,10 @@
-// Package dts decodes DTS Coherent Acoustics core audio (ETSI TS 102 114):
-// the core of a DTS or DTS-HD stream (its extension substreams left
-// aside), up to 5.1 at 48 kHz, in fixed point, as the reference decoder
-// does it.
+// Package dts decodes the core audio of DTS Coherent Acoustics, as ETSI
+// TS 102 114 defines it. Every DTS and DTS-HD stream carries such a core.
+// The decoder skips the extension substreams that DTS-HD adds after it.
+//
+// The core has up to 5.1 channels, at any of the core's sample rates. The
+// decoder works in fixed point, the way the reference decoder does, and
+// gives 24-bit samples.
 package dts
 
 import (
@@ -10,10 +13,13 @@ import (
 	"math/bits"
 )
 
-// Speakers, as Decoder.Decode gives the channels: the core's primary
-// channels in this order (those present), then the LFE.
+// Speaker names a speaker. A Frame's Samples are indexed by Speaker.
+type Speaker int
+
+// The speakers that a core can carry. Cs is the rear center, which the
+// 3.0 and 4.0 modes with a surround channel use.
 const (
-	SpeakerC = iota
+	SpeakerC Speaker = iota
 	SpeakerL
 	SpeakerR
 	SpeakerLs
@@ -33,7 +39,7 @@ const (
 )
 
 // The primary channels' speakers by audio mode.
-var primarySpeakers = [10][5]int{
+var primarySpeakers = [10][5]Speaker{
 	{SpeakerC, -1, -1, -1, -1},
 	{SpeakerL, SpeakerR, -1, -1, -1},
 	{SpeakerL, SpeakerR, -1, -1, -1},
@@ -48,8 +54,9 @@ var primarySpeakers = [10][5]int{
 
 var blockCodeBits = [7]int{7, 10, 12, 13, 15, 17, 19}
 
-// Decoder decodes core frames one after another, keeping the prediction
-// and filter history between them.
+// Decoder decodes core frames one after another. It keeps the prediction
+// and filter history between frames, so give it a stream's frames in
+// order. The zero value is ready to use.
 type Decoder struct {
 	// Header.
 	crcPresent, predHistory, filterPerfect bool
@@ -90,15 +97,17 @@ type synthState struct {
 	hist2  [32]int32
 }
 
-// Frame is a decoded frame: each speaker's 24-bit samples (nil for those
-// absent), at SampleRate.
+// Frame is one decoded frame. Samples holds each speaker's 24-bit
+// samples, indexed by Speaker. A speaker that the stream does not have
+// is nil.
 type Frame struct {
 	SampleRate int
 	Samples    [7][]int32
 }
 
-// FrameSize reads a core frame's size from its first bytes (at least 10),
-// 0 if they are no core frame header.
+// FrameSize gives the size in bytes of the core frame that starts at b.
+// It needs at least the first 10 bytes. It gives 0 if b does not start
+// with a core frame header.
 func FrameSize(b []byte) int {
 	if len(b) < 10 || b[0] != 0x7f || b[1] != 0xfe || b[2] != 0x80 || b[3] != 0x01 {
 		return 0
@@ -107,8 +116,9 @@ func FrameSize(b []byte) int {
 	return r.u(14) + 1
 }
 
-// Decode decodes one core frame (from its sync word; anything after its
-// size, the extension substreams, is left aside).
+// Decode decodes one core frame. b starts at the frame's sync word. The
+// bytes after the core's size, such as the extension substreams of
+// DTS-HD, are ignored.
 func (d *Decoder) Decode(b []byte) (*Frame, error) {
 	r := &bitReader{b: b}
 	if err := d.header(r); err != nil {

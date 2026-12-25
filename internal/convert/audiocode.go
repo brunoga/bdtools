@@ -11,7 +11,7 @@ import (
 
 	"github.com/brunoga/bdtools/internal/aac"
 	"github.com/brunoga/bdtools/ac3"
-	"github.com/brunoga/bdtools/internal/dts"
+	"github.com/brunoga/bdtools/dts"
 	"github.com/brunoga/bdtools/internal/mkv"
 	"github.com/brunoga/bdtools/internal/resample"
 )
@@ -216,7 +216,7 @@ func dtsStream(path string) (*pcmStream, error) {
 		return nil, errors.New("no DTS core frame")
 	}
 
-	from := map[int]int{spkL: dts.SpeakerL, spkC: dts.SpeakerC, spkR: dts.SpeakerR, spkLs: dts.SpeakerLs, spkRs: dts.SpeakerRs, spkLFE: dts.SpeakerLFE}
+	from := map[int]dts.Speaker{spkL: dts.SpeakerL, spkC: dts.SpeakerC, spkR: dts.SpeakerR, spkLs: dts.SpeakerLs, spkRs: dts.SpeakerRs, spkLFE: dts.SpeakerLFE}
 	var spk []int
 	for _, s := range []int{spkL, spkC, spkR, spkLs, spkRs} {
 		if first.Samples[from[s]] != nil {
