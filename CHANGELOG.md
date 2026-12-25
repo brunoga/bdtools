@@ -24,6 +24,10 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The AAC encoder and decoder are a public package,
   `github.com/brunoga/bdtools/aac`. It was `internal/aac`. The decoder's `SBR`
   field is now a method, `SBR()`, so callers cannot change it.
+- The AV1 encoder has a public package, `github.com/brunoga/bdtools/av1`.
+  The encoder stays in `internal/av1`, whose names follow the AV1
+  specification, and the new package is its API. `Encode` and `Flush` return
+  the temporal units as byte slices.
 
 ### Fixed
 
