@@ -5,6 +5,14 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The AAC encoder no longer writes frames larger than the format allows.
+  After a stretch of silence, the first loud frame could reach 2.6 times
+  the limit of 6144 bits a channel. Most players tolerate such a frame,
+  but Apple's players stop the sound there. The encoder now raises the
+  noise it allows until the frame fits.
+
 ## [0.23.0] - 2026-12-14
 
 ### Added
