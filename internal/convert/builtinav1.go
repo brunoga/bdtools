@@ -6,7 +6,7 @@ import (
 
 	"github.com/brunoga/bdtools/internal/av1"
 	"github.com/brunoga/bdtools/internal/gpu"
-	"github.com/brunoga/bdtools/internal/hevc"
+	"github.com/brunoga/bdtools/hevc"
 )
 
 // builtinAV1 is the AV1 encoder in this program as a gpu.Encoder: the

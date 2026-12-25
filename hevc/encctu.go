@@ -9,8 +9,9 @@ import (
 // The picture coder: decides each CTU by rate-distortion over the
 // decoder's own reconstruction, then writes it.
 
-// Source is a picture to encode: 4:2:0 planes of samples (uint16 whatever
-// the bit depth) of the encoder's picture size.
+// Source is a picture to encode. It holds 4:2:0 planes with one uint16
+// for each sample, whatever the bit depth, and it has the encoder's
+// picture size.
 type Source struct {
 	Y, Cb, Cr        []uint16
 	StrideY, StrideC int

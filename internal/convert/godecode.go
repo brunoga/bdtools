@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 
 	"github.com/brunoga/bdtools/internal/gpu"
-	"github.com/brunoga/bdtools/internal/hevc"
+	"github.com/brunoga/bdtools/hevc"
 	"github.com/brunoga/bdtools/mpeg2"
 	"github.com/brunoga/bdtools/vc1"
 	"github.com/brunoga/bdtools/mvc"

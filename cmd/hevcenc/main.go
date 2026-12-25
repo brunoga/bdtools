@@ -13,7 +13,7 @@ import (
 	"runtime/trace"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/hevc"
+	"github.com/brunoga/bdtools/hevc"
 )
 
 func main() {

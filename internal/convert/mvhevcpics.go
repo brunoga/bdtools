@@ -6,7 +6,7 @@ import (
 
 	"github.com/brunoga/bdtools/internal/gpu"
 	"github.com/brunoga/bdtools/internal/hdr"
-	"github.com/brunoga/bdtools/internal/hevc"
+	"github.com/brunoga/bdtools/hevc"
 	"github.com/brunoga/bdtools/mvc"
 )
 

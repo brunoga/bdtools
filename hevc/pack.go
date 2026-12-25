@@ -1,9 +1,14 @@
 package hevc
 
-// Pack writes rows [r0, r1) of the picture (r0 even) as an encoder takes
-// it: NV12 at 8 bits, else P010 (two bytes a sample, little-endian, the
-// value in the top bits), a luma plane y and an interleaved Cb/Cr plane uv,
-// each row pitch bytes apart. Rows may be packed in bands concurrently.
+// Pack writes the rows from r0 up to r1 of the picture into the two
+// planes that hardware encoders take. r0 must be even. y gets the luma
+// plane, and uv gets Cb and Cr interleaved. Each row is pitch bytes after
+// the one before.
+//
+// An 8-bit picture is written as NV12, with one byte for each sample. A
+// 10-bit picture is written as P010, with two little-endian bytes for each
+// sample and the value in the top bits. You can pack different bands of
+// rows from several goroutines at once.
 func (p *Picture) Pack(y, uv []byte, pitch, r0, r1 int) {
 	w := p.Width
 	cw, ch := (w+1)/2, (p.Height+1)/2

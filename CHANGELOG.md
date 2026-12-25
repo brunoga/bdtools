@@ -19,6 +19,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The VC-1 decoder is a public package, `github.com/brunoga/bdtools/vc1`.
   It was `internal/vc1`. `vc1.SplitFrames` is new, and splits an elementary
   stream into the access units that `Decode` takes.
+- The HEVC decoder and encoder are a public package,
+  `github.com/brunoga/bdtools/hevc`. It was `internal/hevc`.
 
 ### Fixed
 

@@ -6,7 +6,9 @@ package hevc
 // in place of decoding them itself. Pictures live in the accelerator's
 // surfaces.
 
-// Accel decodes pictures for the decoder.
+// Accel is a hardware decoder that decodes pictures for a Decoder. The
+// Decoder parses the stream and gives the Accel each picture's parameters
+// and slice segments. Surface numbers are the Accel's own.
 type Accel interface {
 	// NewSurface gives a surface for pictures of the size and depth (the
 	// coded size, in luma samples). A change of size or depth comes at an
@@ -22,7 +24,7 @@ type Accel interface {
 	Output(surface int, p *Picture) error
 }
 
-// AccelRef is a reference picture of the one being decoded.
+// AccelRef is one reference picture of the picture being decoded.
 type AccelRef struct {
 	Surface  int
 	POC      int
@@ -40,8 +42,9 @@ const (
 	RPSLtCurr
 )
 
-// ScalingLists are the scaling factors in raster order: ScalingList of
-// the standard by size; 32x32's matrices 0 and 1 are its matrixId 0 and 3.
+// ScalingLists holds the scaling factors, in raster order. Each field is
+// the standard's ScalingList for one block size. The two 32x32 matrices,
+// 0 and 1, are the standard's matrixId 0 and 3.
 type ScalingLists struct {
 	L4      [6][16]uint8
 	L8, L16 [6][64]uint8
@@ -50,8 +53,9 @@ type ScalingLists struct {
 	DC32    [2]uint8
 }
 
-// AccelPicture is a picture's parameters, the standard's syntax elements
-// and their derived values, named as there.
+// AccelPicture holds a picture's parameters. The fields are the syntax
+// elements of the standard and the values derived from them, with the
+// same names.
 type AccelPicture struct {
 	Surface int
 	POC     int
@@ -119,13 +123,15 @@ type AccelPicture struct {
 	StRPSBits int
 }
 
-// AccelWeight is a reference's explicit weights, offsets at 8 bits.
+// AccelWeight holds the explicit weights and offsets of one reference.
+// The offsets are scaled to 8 bits.
 type AccelWeight struct {
 	LumaWeight, LumaOffset     int
 	ChromaWeight, ChromaOffset [2]int
 }
 
-// AccelSlice is a slice segment: its NAL unit and its header.
+// AccelSlice is one slice segment. It holds the segment's NAL unit and
+// the values from its header.
 type AccelSlice struct {
 	// Data is the NAL unit, header and emulation prevention bytes
 	// included; slice_data() starts at DataOffset.
@@ -161,7 +167,8 @@ type accelError struct{ error }
 
 func (e accelError) Unwrap() error { return e.error }
 
-// SetAccel makes the decoder decode with a, before the first picture.
+// SetAccel makes the decoder decode through a. Call it before the first
+// picture.
 func (d *Decoder) SetAccel(a Accel) { d.accel = a }
 
 // accelState is a picture's on its way to the accelerator.

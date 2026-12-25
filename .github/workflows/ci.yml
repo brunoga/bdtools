@@ -95,7 +95,7 @@ jobs:
         run: |
           short=-short
           if [ "$FULL" = true ]; then short=; fi
-          go test -p 1 $short -timeout 1200s ./internal/gpu/... ./internal/convert/... ./internal/hevc/...
+          go test -p 1 $short -timeout 1200s ./internal/gpu/... ./internal/convert/... ./hevc/...
 
   test-windows:
     name: Test (Windows)
