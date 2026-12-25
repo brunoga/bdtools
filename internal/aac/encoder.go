@@ -192,10 +192,7 @@ func (e *Encoder) EncodeFrame(pcm [][]float64) ([]byte, error) {
 	var best []byte
 	for range 9 {
 		mid := (lo + hi) / 2
-		for ch, s := range specs {
-			e.quantize(s, ch, math.Exp2(mid))
-		}
-		frame := e.write(specs, ms)
+		frame := e.writeAt(specs, ms, mid)
 		if 8*len(frame) <= budget {
 			best, hi = frame, mid
 			e.lastNoise = mid
@@ -203,15 +200,42 @@ func (e *Encoder) EncodeFrame(pcm [][]float64) ([]byte, error) {
 			lo = mid
 		}
 	}
-	if best == nil {
-		for ch, s := range specs {
-			e.quantize(s, ch, math.Exp2(hi))
+	// None fitted: the frame before was much quieter, a silence for
+	// example, so the search started far too fine. Coarser steps until one
+	// fits, because a frame over the budget breaks some decoders, Apple's
+	// among them.
+	for step := 8.0; best == nil; step *= 2 {
+		if step > 1<<12 {
+			return nil, errors.New("aac: a frame that does not fit the bit rate")
 		}
-		best = e.write(specs, ms)
+		lo, hi = hi, hi+step
+		frame := e.writeAt(specs, ms, hi)
+		if 8*len(frame) > budget {
+			continue
+		}
+		best = frame
+		for range 6 {
+			mid := (lo + hi) / 2
+			if f := e.writeAt(specs, ms, mid); 8*len(f) <= budget {
+				best, hi = f, mid
+			} else {
+				lo = mid
+			}
+		}
+		e.lastNoise = hi
 	}
 	e.reservoir += avg - 8*len(best)
 	e.reservoir = min(max(e.reservoir, 0), 6144*e.channels)
 	return best, nil
+}
+
+// writeAt quantizes every channel at the noise scale 2^noise and writes
+// the frame.
+func (e *Encoder) writeAt(specs []*spectrum, ms [][49]bool, noise float64) []byte {
+	for ch, s := range specs {
+		e.quantize(s, ch, math.Exp2(noise))
+	}
+	return e.write(specs, ms)
 }
 
 // coefScale brings the transform's coefficients to the decoder's scale
