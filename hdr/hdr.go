@@ -1,8 +1,15 @@
-// Package hdr reads and writes the metadata HDR10 and HDR10+ video carries
-// beside its pictures: the mastering display colour volume and content
-// light level (static, SMPTE ST 2086 and CTA-861.3), and HDR10+'s dynamic
-// metadata (SMPTE ST 2094-40, as an ITU-T T.35 message). In HEVC they are
-// SEI messages; in AV1, metadata OBUs.
+// Package hdr reads and writes the metadata that HDR10 and HDR10+ video
+// carries beside its pictures.
+//
+// There are two kinds. The static metadata describes the whole stream. It
+// is the mastering display's colour volume, from SMPTE ST 2086, and the
+// content light level, from CTA-861.3. The dynamic metadata of HDR10+
+// describes each scene. It comes from SMPTE ST 2094-40, and it travels as
+// an ITU-T T.35 message. This package passes HDR10+ metadata around as the
+// payload of that message.
+//
+// HEVC carries the metadata in SEI messages, and AV1 carries it in
+// metadata OBUs. The package reads it from HEVC and writes it for both.
 package hdr
 
 import (
@@ -10,8 +17,9 @@ import (
 	"encoding/binary"
 )
 
-// Mastering is the mastering display's colour volume, in the units the
-// SEI uses: chromaticities in 0.00002, luminance in 0.0001 cd/m².
+// Mastering is the mastering display's colour volume. Its values are in
+// the units that the SEI message uses. Chromaticities are in steps of
+// 0.00002, and luminance is in steps of 0.0001 cd/m².
 type Mastering struct {
 	// Primaries are green, blue and red (the SEI's order), each x then y.
 	Primaries  [3][2]uint16
@@ -20,19 +28,20 @@ type Mastering struct {
 	MinLuma    uint32
 }
 
-// LightLevel is the content light level: the brightest pixel (MaxCLL) and
-// the brightest frame average (MaxFALL), in cd/m².
+// LightLevel is the content light level, in cd/m². MaxCLL is the
+// brightest pixel, and MaxFALL is the brightest average of a frame.
 type LightLevel struct {
 	MaxCLL, MaxFALL uint16
 }
 
-// Static is a stream's static HDR metadata; a nil field is absent.
+// Static is a stream's static HDR metadata. A nil field means that the
+// stream does not have that part.
 type Static struct {
 	Mastering *Mastering
 	Light     *LightLevel
 }
 
-// Empty reports whether there is none.
+// Empty reports whether s has neither part.
 func (s Static) Empty() bool { return s.Mastering == nil && s.Light == nil }
 
 // SEI payload types.
@@ -50,7 +59,8 @@ var hdr10PlusPrefix = []byte{0xb5, 0x00, 0x3c, 0x00, 0x01, 0x04}
 // IsHDR10Plus reports whether a T.35 payload is HDR10+ metadata.
 func IsHDR10Plus(t35 []byte) bool { return bytes.HasPrefix(t35, hdr10PlusPrefix) }
 
-// HEVCMetadata is what an access unit's SEI carries.
+// HEVCMetadata is the HDR metadata that an access unit's SEI messages
+// carry.
 type HEVCMetadata struct {
 	Static Static
 	// HDR10Plus is the T.35 payload of HDR10+ metadata for this picture,
@@ -58,8 +68,9 @@ type HEVCMetadata struct {
 	HDR10Plus []byte
 }
 
-// ParseHEVC reads the HDR metadata from an HEVC access unit's prefix SEI
-// NAL units (Annex B).
+// ParseHEVC reads the HDR metadata from the prefix SEI NAL units of an
+// HEVC access unit in Annex B format, where each NAL unit starts with a
+// start code.
 func ParseHEVC(au []byte) HEVCMetadata {
 	var md HEVCMetadata
 	for _, nal := range annexB(au) {
@@ -112,8 +123,9 @@ func (m Mastering) bytes() []byte {
 	return b
 }
 
-// HEVCStaticSEI is a prefix SEI NAL unit (without start code) carrying the
-// static metadata, or nil when there is none.
+// HEVCStaticSEI gives a prefix SEI NAL unit that carries the static
+// metadata s. The NAL unit has no start code. HEVCStaticSEI gives nil if
+// s is empty.
 func HEVCStaticSEI(s Static) []byte {
 	var msgs []byte
 	if s.Mastering != nil {
@@ -131,7 +143,8 @@ func HEVCStaticSEI(s Static) []byte {
 	return hevcSEINAL(msgs)
 }
 
-// HEVCT35SEI is a prefix SEI NAL unit carrying a T.35 payload (HDR10+).
+// HEVCT35SEI gives a prefix SEI NAL unit, without a start code, that
+// carries a T.35 payload, such as HDR10+ metadata.
 func HEVCT35SEI(t35 []byte) []byte {
 	return hevcSEINAL(appendMessage(nil, seiT35, t35))
 }
@@ -254,7 +267,8 @@ const (
 	av1MetaT35  = 4
 )
 
-// AV1StaticOBUs are metadata OBUs carrying the static metadata.
+// AV1StaticOBUs gives the metadata OBUs that carry the static metadata
+// s, one after the other.
 func AV1StaticOBUs(s Static) []byte {
 	var out []byte
 	if s.Light != nil {
@@ -283,7 +297,8 @@ func AV1StaticOBUs(s Static) []byte {
 	return out
 }
 
-// AV1T35OBU is a metadata OBU carrying a T.35 payload (HDR10+).
+// AV1T35OBU gives a metadata OBU that carries a T.35 payload, such as
+// HDR10+ metadata.
 func AV1T35OBU(t35 []byte) []byte { return av1MetadataOBU(av1MetaT35, t35) }
 
 func av1MetadataOBU(typ byte, payload []byte) []byte {
@@ -303,9 +318,10 @@ func av1MetadataOBU(typ byte, payload []byte) []byte {
 	return append(out, body...)
 }
 
-// HDR10PlusPeak is the brightest a scene's pixels are, in cd/m², as its
-// HDR10+ metadata (a T.35 payload, SMPTE ST 2094-40) gives it: the first
-// window's largest maxscl. ok is false when the payload says nothing.
+// HDR10PlusPeak gives how bright a scene's brightest pixels are, in
+// cd/m², as its HDR10+ metadata says. t35 is the T.35 payload. The value
+// is the largest maxscl of the first window. ok is false when the payload
+// does not give it.
 func HDR10PlusPeak(t35 []byte) (nits float64, ok bool) {
 	if !IsHDR10Plus(t35) {
 		return 0, false

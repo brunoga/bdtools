@@ -28,6 +28,8 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   The encoder stays in `internal/av1`, whose names follow the AV1
   specification, and the new package is its API. `Encode` and `Flush` return
   the temporal units as byte slices.
+- The HDR10 and HDR10+ metadata package is public,
+  `github.com/brunoga/bdtools/hdr`. It was `internal/hdr`.
 
 ### Fixed
 
