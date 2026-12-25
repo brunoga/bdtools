@@ -5,7 +5,7 @@ network trained here, in Go, with no OCR tool.
 
 ## The pipeline
 
-1. `internal/pgs` decodes the track's display sets into pictures. Each
+1. `pgs` decodes the track's display sets into pictures. Each
    picture is shown from its composition to the next.
 2. Each picture's ink is cut into lines at blank rows. The ink is the
    luma times the alpha, the fill and not the outline. An accent that sits apart from its capital is joined to it, and lines

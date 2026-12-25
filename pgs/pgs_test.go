@@ -9,7 +9,7 @@ import (
 // The test subtitles: three shown and each cleared, the one of two lines
 // taller than the others.
 func TestDecode(t *testing.T) {
-	f, err := os.Open(filepath.Join("..", "..", "testdata", "subs", "ocr.sup"))
+	f, err := os.Open(filepath.Join("..", "testdata", "subs", "ocr.sup"))
 	if err != nil {
 		t.Fatal(err)
 	}
