@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/dovi"
+	"github.com/brunoga/bdtools/dovi"
 )
 
 // A lossless 2D remux into Matroska: the disc's video, untouched, with the

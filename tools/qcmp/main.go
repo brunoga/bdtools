@@ -39,7 +39,7 @@ import (
 	"time"
 
 	"github.com/brunoga/bdtools/internal/convert"
-	"github.com/brunoga/bdtools/internal/dovi"
+	"github.com/brunoga/bdtools/dovi"
 	"github.com/brunoga/bdtools/mkv"
 )
 

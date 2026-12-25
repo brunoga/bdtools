@@ -153,6 +153,7 @@ These are the packages that are public so far:
 |---|---|
 | [`aac`](aac) | encodes and decodes AAC-LC audio, from mono to 5.1 for the encoder and any layout for the decoder |
 | [`ac3`](ac3) | encodes 48 kHz PCM as AC-3, from mono to 5.1 |
+| [`dovi`](dovi) | reads and rewrites Dolby Vision RPUs, converts profile 7 to 8.1, and composes the two layers |
 | [`dts`](dts) | decodes the core of DTS and DTS-HD audio, up to 5.1 |
 | [`pgs`](pgs) | reads Blu-ray PGS subtitles and draws the pictures they show |
 | [`resample`](resample) | changes the sampling rate of audio, from any whole rate to any other |
@@ -369,7 +370,7 @@ where the headers are. `testdata/vaoff.c` generates `vaapi_layout.go`.
 | `tools/pgskodi`, `tools/felrd`, `tools/qcmp`, `tools/refdump` | `pgskodi` splits wide PGS subtitles for Kodi in films converted before bdtools did it. `felrd` measures Dolby Vision FEL encodes against the source's composition. `qcmp` measures any encode against its source in PSNR, VMAF and CAMBI banding, Dolby Vision FEL and 3D sources included. `refdump` is the edge264 reference dumper |
 | `internal/convert` | the Blu-ray 3D conversion pipeline behind bdtools. It holds the built-in demuxer and remuxer, resumable segmented encoding, and the 3D subtitles |
 | `hevc`, `mpeg2`, `vc1`, `internal/deint` | the HEVC, MPEG-2 and VC-1 decoders in Go, whose parsers also drive VAAPI, and a deinterlacer. They are for 2D sources |
-| `internal/dovi`, `hdr` | Dolby Vision, that is RPU parsing and rewriting from profile 7 to 8.1, and enhancement-layer composition. Also HDR10 and HDR10+ metadata |
+| `dovi`, `hdr` | Dolby Vision, that is RPU parsing and rewriting from profile 7 to 8.1, and enhancement-layer composition. Also HDR10 and HDR10+ metadata |
 | `internal/gpu` | the GPU encoders and decoders, driven in process through their system libraries. NVENC and NVDEC, VAAPI, VideoToolbox and Media Foundation |
 | `internal/bdmv` | the Blu-ray structure. Playlists, clip info, and folders and UDF images read in place |
 | `internal/esinfo` | audio and video stream headers, for the track listings |

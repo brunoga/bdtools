@@ -1,7 +1,7 @@
 package convert
 
 import (
-	"github.com/brunoga/bdtools/internal/dovi"
+	"github.com/brunoga/bdtools/dovi"
 	"github.com/brunoga/bdtools/internal/gpu"
 )
 
