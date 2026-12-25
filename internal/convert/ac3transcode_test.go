@@ -15,7 +15,7 @@ import (
 
 	"github.com/brunoga/bdtools/internal/aac"
 	"github.com/brunoga/bdtools/internal/mkv"
-	"github.com/brunoga/bdtools/internal/resample"
+	"github.com/brunoga/bdtools/resample"
 )
 
 // A PCM track coded as AC-3 for an MP4 keeps its timeline: its late start
@@ -355,7 +355,7 @@ func TestAACToAC3(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fmt.Sprint(s.speakers) != fmt.Sprint([]int{spkL, spkR}) || s.delay != resample.New(rate, 48000).Delay() {
+	if fmt.Sprint(s.speakers) != fmt.Sprint([]int{spkL, spkR}) || s.delay != mustResampler(t, rate).Delay() {
 		t.Errorf("speakers %v, delay %d", s.speakers, s.delay)
 	}
 	var left []float64
@@ -400,4 +400,13 @@ func TestAACToAC3(t *testing.T) {
 	if tr := a.Track(); tr.CodecID != "A_AC3" || tr.Channels != 2 || tr.SampleRate != 48000 {
 		t.Errorf("track %+v, want AC-3 stereo at 48 kHz", tr)
 	}
+}
+
+func mustResampler(t *testing.T, rate int) *resample.Resampler {
+	t.Helper()
+	r, err := resample.New(rate, 48000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
 }

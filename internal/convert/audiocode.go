@@ -13,7 +13,7 @@ import (
 	"github.com/brunoga/bdtools/ac3"
 	"github.com/brunoga/bdtools/dts"
 	"github.com/brunoga/bdtools/internal/mkv"
-	"github.com/brunoga/bdtools/internal/resample"
+	"github.com/brunoga/bdtools/resample"
 )
 
 // Audio a container cannot take as it is, coded again here: PCM, DTS
@@ -57,15 +57,20 @@ func openPCM(path string, format mkv.AudioFormat) (*pcmStream, error) {
 	if err != nil || s.rate == 0 || s.rate == 48000 {
 		return s, err
 	}
-	return resampled(s), nil
+	return resampled(s)
 }
 
 // resampled is a stream brought to 48 kHz, its delay the resampler's
 // added.
-func resampled(s *pcmStream) *pcmStream {
+func resampled(s *pcmStream) (*pcmStream, error) {
 	rs := make([]*resample.Resampler, len(s.speakers))
 	for i := range rs {
-		rs[i] = resample.New(s.rate, 48000)
+		r, err := resample.New(s.rate, 48000)
+		if err != nil {
+			s.close()
+			return nil, err
+		}
+		rs[i] = r
 	}
 	out := &pcmStream{speakers: s.speakers, delay: s.delay*48000/s.rate + rs[0].Delay(), close: s.close}
 	done := false
@@ -90,7 +95,7 @@ func resampled(s *pcmStream) *pcmStream {
 		}
 		return res, nil
 	}
-	return out
+	return out, nil
 }
 
 // wavStream reads a WAV track (the demuxer's channel order): 7.1 and 7.0

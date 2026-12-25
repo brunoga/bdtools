@@ -11,6 +11,9 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   so other Go programs can use it. It was `internal/ac3`.
 - The DTS core decoder is a public package, `github.com/brunoga/bdtools/dts`.
   It was `internal/dts`. Its speaker constants now have a type, `dts.Speaker`.
+- The resampler is a public package, `github.com/brunoga/bdtools/resample`.
+  It was `internal/resample`. `resample.New` now returns an error for a rate
+  that is not positive, or for two rates with no small common ratio.
 
 ### Fixed
 
