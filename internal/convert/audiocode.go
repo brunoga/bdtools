@@ -9,7 +9,7 @@ import (
 	"math"
 	"os"
 
-	"github.com/brunoga/bdtools/internal/aac"
+	"github.com/brunoga/bdtools/aac"
 	"github.com/brunoga/bdtools/ac3"
 	"github.com/brunoga/bdtools/dts"
 	"github.com/brunoga/bdtools/internal/mkv"
@@ -288,7 +288,7 @@ func aacStream(path string) (*pcmStream, error) {
 	if _, err := d.DecodeADTS(b[:min(h.FrameLen, len(b))]); err != nil {
 		return nil, err
 	}
-	if d.SBR {
+	if d.SBR() {
 		return nil, errors.New("the track is HE-AAC, and its SBR is not decoded here")
 	}
 	const back = 0.7071

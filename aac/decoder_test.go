@@ -289,8 +289,8 @@ func TestDecodeFiles(t *testing.T) {
 				t.Fatal(err)
 			}
 			ours, d := decodeADTS(t, stream)
-			t.Logf("%d Hz, %v, windows %v, bands by tool %+v, SBR %v", d.Rate(), d.Speakers(), d.seen, d.used, d.SBR)
-			if d.SBR {
+			t.Logf("%d Hz, %v, windows %v, bands by tool %+v, SBR %v", d.Rate(), d.Speakers(), d.seen, d.used, d.SBR())
+			if d.SBR() {
 				return
 			}
 			got := match(t, ours, ffDecode(t, ff, stream, len(ours)))

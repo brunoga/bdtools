@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/brunoga/bdtools/internal/aac"
+	"github.com/brunoga/bdtools/aac"
 	"github.com/brunoga/bdtools/internal/mkv"
 	"github.com/brunoga/bdtools/resample"
 )

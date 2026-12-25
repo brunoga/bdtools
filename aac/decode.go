@@ -56,7 +56,9 @@ var configSlots = [8][]slot{
 		{idCPE, -1, []Speaker{SpeakerLb, SpeakerRb}}, {idLFE, -1, []Speaker{SpeakerLFE}}},
 }
 
-// Decoder decodes an AAC-LC stream, frame after frame.
+// Decoder decodes an AAC-LC stream one frame at a time. It keeps state
+// from one frame to the next, so give it the frames in order. A Decoder
+// must be used from one goroutine.
 type Decoder struct {
 	cfg      Config
 	slots    []slot
@@ -65,9 +67,7 @@ type Decoder struct {
 	chans    []*channel
 	fb       *filterbank
 	rng      uint32
-	// SBR is set once the stream is seen to carry SBR data: it is HE-AAC,
-	// and only its AAC-LC core is decoded.
-	SBR bool
+	sbr      bool
 	// seen counts the window sequences and shapes read, and used the
 	// bands each tool worked on, for the tests.
 	seen [4][2]int
@@ -80,9 +80,10 @@ type channel struct {
 	shape   int // the window shape of the frame before
 }
 
-// NewDecoder makes a decoder for a stream's configuration. A stream with
-// channel configuration 0 describes its channels in a program config
-// element, which pce gives (nil: the first frame's is taken).
+// NewDecoder makes a Decoder for a stream with the configuration c. Use
+// ParseConfig or ParseADTS to get c. A stream with channel configuration
+// 0 describes its channels in a program config element, and the decoder
+// reads it from the first frame.
 func NewDecoder(c Config) (*Decoder, error) {
 	if err := c.check(); err != nil {
 		return nil, err
@@ -107,16 +108,21 @@ func (d *Decoder) setSlots(s []slot) {
 	}
 }
 
-// Speakers are the decoded channels' places, in the order Decode gives
-// them. They are known after the first frame for a stream whose channels
-// a program config element describes.
+// Speakers gives the speaker of each decoded channel, in the order that
+// Decode gives the channels. For a stream whose channels a program config
+// element describes, the speakers are known only after the first frame.
 func (d *Decoder) Speakers() []Speaker { return d.speakers }
 
-// Rate is the stream's sampling rate.
+// SBR reports whether the stream has turned out to carry SBR data, which
+// means that it is HE-AAC. The decoder then gives only the AAC-LC core.
+func (d *Decoder) SBR() bool { return d.sbr }
+
+// Rate gives the stream's sampling rate in Hz.
 func (d *Decoder) Rate() int { return d.cfg.Rate }
 
-// DecodeADTS decodes an ADTS frame: 1024 samples a channel for each of
-// its raw data blocks, in [-1, 1].
+// DecodeADTS decodes one ADTS frame, header included. It gives 1024
+// samples of each channel for each raw data block in the frame. The
+// samples are in the range from -1 to 1.
 func (d *Decoder) DecodeADTS(frame []byte) ([][]float32, error) {
 	h, err := ParseADTS(frame)
 	if err != nil {
@@ -172,8 +178,9 @@ func (d *Decoder) DecodeADTS(frame []byte) ([][]float32, error) {
 	return out, nil
 }
 
-// Decode decodes a raw data block (a frame as MP4 and Matroska carry
-// it): 1024 samples a channel, in [-1, 1].
+// Decode decodes one raw data block, which is a frame without an ADTS
+// header, as MP4 and Matroska files store it. It gives 1024 samples of
+// each channel, in the range from -1 to 1.
 func (d *Decoder) Decode(raw []byte) ([][]float32, error) {
 	pcm, _, err := d.decode(raw)
 	return pcm, err
@@ -248,7 +255,7 @@ func (d *Decoder) decode(raw []byte) ([][]float32, int, error) {
 			if n > 0 {
 				ext := r.u(4) // the extension's type, in the first byte's high bits
 				if ext == 13 || ext == 14 {
-					d.SBR = true
+					d.sbr = true
 				}
 				r.pos += 8*n - 4
 			}
