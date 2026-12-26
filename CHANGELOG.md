@@ -5,6 +5,14 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- An AAC track with priming now has a "roll" sample group in an MP4 file,
+  as ffmpeg writes it. Apple's players use the priming in the edit list
+  only when that group is there. Without it, they drop a delay of their
+  own, and the sound plays about 48 ms early. Version 0.25.0 wrote the
+  edit list but not the group.
+
 ## [0.25.0] - 2026-12-25
 
 ### Added
