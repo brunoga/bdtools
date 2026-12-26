@@ -83,6 +83,23 @@ func audioEdit(t *testing.T, b []byte) int64 {
 }
 
 // TestAACPriming muxes AAC with and without the encoder's priming, and
+// checkRollGroup checks that a track with priming has the roll group that
+// Apple's players need before they use the edit list, with the same bytes
+// that ffmpeg writes, and that a track without priming has none.
+func checkRollGroup(t *testing.T, b []byte, priming, frames int) {
+	t.Helper()
+	sgpd := []byte{0, 0, 0, 0x1a, 's', 'g', 'p', 'd', 1, 0, 0, 0, 'r', 'o', 'l', 'l',
+		0, 0, 0, 2, 0, 0, 0, 1, 0xff, 0xff}
+	sbgp := []byte{0, 0, 0, 0x1c, 's', 'b', 'g', 'p', 0, 0, 0, 0, 'r', 'o', 'l', 'l',
+		0, 0, 0, 1, 0, 0, 0, byte(frames), 0, 0, 0, 1}
+	for _, want := range [][]byte{sgpd, sbgp} {
+		has := bytes.Contains(b, want)
+		if has != (priming > 0) {
+			t.Errorf("priming %d: has %s box %v", priming, want[4:8], has)
+		}
+	}
+}
+
 // checks that the audio's edit list skips the priming, and that ffmpeg,
 // which follows the edit list, decodes that many samples fewer.
 func TestAACPriming(t *testing.T) {
@@ -114,6 +131,7 @@ func TestAACPriming(t *testing.T) {
 		if got := audioEdit(t, b); got != int64(priming) {
 			t.Errorf("priming %d: the audio's edit starts at %d", priming, got)
 		}
+		checkRollGroup(t, b, priming, len(src.frames))
 		ff, err := exec.LookPath("ffmpeg")
 		if err != nil {
 			continue

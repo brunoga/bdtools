@@ -513,6 +513,18 @@ func (m *muxer) audioDelta(tr *track, i int) int64 {
 
 // stbl builds the sample table: the entry, timing, sync samples, and
 // where each sample is (one sample per chunk).
+// rollGroup returns the sgpd and sbgp boxes that put every sample of an
+// AAC track in one "roll" group with a roll distance of -1. That says each
+// frame needs the frame before it to decode. Apple's players use the edit
+// list's priming only when this group is there. Without it, they drop a
+// delay of their own, and the sound plays early. ffmpeg writes the same two
+// boxes.
+func rollGroup(samples int) [][]byte {
+	sgpd := fullBox("sgpd", 1, 0, []byte("roll"), u32(2), u32(1), u16(0xffff))
+	sbgp := fullBox("sbgp", 0, 0, []byte("roll"), u32(1), u32(int64(samples)), u32(1))
+	return [][]byte{sgpd, sbgp}
+}
+
 func (m *muxer) stbl(tr *track) ([]byte, error) {
 	entry, err := m.sampleEntry(tr)
 	if err != nil {
@@ -585,6 +597,9 @@ func (m *muxer) stbl(tr *track) ([]byte, error) {
 		offsets = append(offsets, u64(s.offset)...)
 	}
 	parts = append(parts, fullBox("co64", 0, 0, u32(int64(len(tr.samples))), offsets))
+	if tr.t.CodecID == "A_AAC" && tr.t.Priming > 0 {
+		parts = append(parts, rollGroup(len(tr.samples))...)
+	}
 	return box("stbl", parts...), nil
 }
 
